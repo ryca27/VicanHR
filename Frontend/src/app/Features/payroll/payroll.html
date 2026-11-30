@@ -9,11 +9,14 @@
     <div class="row-container list">
         <h1>Payroll Cutoffs</h1>
         <h3>View Existing cutoff</h3>
-        <app-table
-            [columnsInput]="tableColumns"
-            [rowsInput]="tableRows"
-            [rowsIdInput]="tableRowsId"
-        ></app-table>
+
+          <app-table
+          [columnsInput]="tableColumns"
+          [rowsInput]="tableRows"
+          [rowsIdInput]="tableRowsId"
+          (idOutput)="idOutputListener($event)"
+      ></app-table>
+        
     </div>
     <div class="row-container action">
       <form [formGroup]="createPayrollFormGroup">

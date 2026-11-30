@@ -10,7 +10,7 @@ export class PayrollService {
 
   private http = inject(HttpClient);
 
-  private readonly apiUrl = '/api/attendance/';
+  private readonly apiUrl = '/api/payroll/drafts';
 
   constructor() {}
 

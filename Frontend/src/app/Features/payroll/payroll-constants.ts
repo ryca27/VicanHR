@@ -1,0 +1,1 @@
+export const tableColumns = ['Period', 'Payroll Ready Employees', 'Payroll Status', 'Action']

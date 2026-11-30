@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, OnChanges, DestroyRef, Output, EventEmitter } from '@angular/core';
+import { Component, Input, OnInit, inject, OnChanges, DestroyRef, Output, EventEmitter, SimpleChange, SimpleChanges } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Params, RouterLink } from '@angular/router';
 import { actionList, CheckBoxOutputInterface } from './table-constants'
@@ -23,8 +23,10 @@ export class TableComponent implements OnInit, OnChanges {
   @Input() actionRowsInput: Array<Array<{value: number, isDisabled:boolean}>> = [];
   @Output() checkBoxOutput: EventEmitter<Array<string>> = new EventEmitter<Array<string>>();
   @Output() actionOutput: EventEmitter<{actionNumber: number, id: string}> = new EventEmitter<{actionNumber: number, id: string}>();
+  @Output() idOutput: EventEmitter<string> = new EventEmitter<string>();
   private fb = inject(FormBuilder);
   private destroyRef = inject(DestroyRef); 
+  actionsColumnIndex: number = -1;
   actionColumnIndex: number = -1;
   statusColumnIndex: number = -1;
   displayIndex: number = 1 ;
@@ -43,11 +45,12 @@ export class TableComponent implements OnInit, OnChanges {
 
 
   ngOnInit() {
-    if (!this.tableFormGroup) this.ngOnChanges();
+    // if (!this.tableFormGroup) this.ngOnChanges();
   }
 
-  ngOnChanges() {
+  ngOnChanges(): void {
     this.getTableRows();
+    this.getActionsColumn();
     this.getActionColumn();
     this.getStatusColumn();
     this.getActionRows();
@@ -71,8 +74,12 @@ export class TableComponent implements OnInit, OnChanges {
     return Object.values(obj) as Array<keyof T>;
   }
 
-  getActionColumn(): void {
-    this.actionColumnIndex = this.columnsInput.indexOf('Actions');
+  getActionsColumn(): void {
+    this.actionsColumnIndex = this.columnsInput.indexOf('Actions');
+  }
+
+  getActionColumn(): void{
+    this.actionColumnIndex = this.columnsInput.indexOf('Action');
   }
 
   getStatusColumn(): void {
@@ -120,9 +127,12 @@ export class TableComponent implements OnInit, OnChanges {
 
   getActionRows(){
     this.actionRows = [];
+    debugger;
     for (const rowArray of this.actionRowsInput){
+      debugger;
       let rowToAdd: {imgSrc: string, isDisabled: boolean}[]  = [];
       for(const row of rowArray){
+        debugger;
         let actionToAppend: {imgSrc: string, isDisabled: boolean} = {
           imgSrc : actionList.filter(a => a.value == row.value)[0].imgSrc,
             isDisabled: row.isDisabled
@@ -247,5 +257,10 @@ export class TableComponent implements OnInit, OnChanges {
 
   onClickAction(value: number, id: string): void {
     this.actionOutput.emit({actionNumber: value, id: id});
+  }
+
+  onClickActionWord(id: string): void{
+    debugger;
+    this.idOutput.emit(id)
   }
 }

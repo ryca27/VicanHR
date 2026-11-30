@@ -1,5 +1,5 @@
 import { RouterLink } from '@angular/router';
-import { Component, OnInit, signal, afterNextRender,inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, OnChanges, signal, afterNextRender,inject, PLATFORM_ID } from '@angular/core';
 import {FormControl, ReactiveFormsModule, Validators, FormGroup, FormBuilder} from '@angular/forms'
 import { isPlatformBrowser } from '@angular/common';
 import { MatDatepickerModule } from '@angular/material/datepicker';
@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { provideNativeDateAdapter } from '@angular/material/core';
 import { FormField } from '@angular/forms/signals';
 import { PayrollService } from './payroll.service';
+import { Router } from '@angular/router';
 
 // Components Import
 import {TextboxComponent} from './../../Components/textbox/textbox'
@@ -18,6 +19,8 @@ import {DoubleDatePickerComponent} from './../../Components/double-date-picker/d
 import {UploadModal} from './modals/upload/upload';
 import {AcceptedRowsModal} from './modals/accepted-rows/accepted-rows';
 import { AttendancePost, Upload } from './modals/upload/upload.models'
+import { payrollDraft} from './payroll.model';
+import {tableColumns} from './payroll-constants';
 
 
 @Component({
@@ -42,6 +45,8 @@ export class Payroll implements OnInit {
   readError = signal('');
   private payrollService = inject(PayrollService);
   private readonly platformId = inject(PLATFORM_ID);
+  private router = inject(Router);
+
 
   constructor() {
     afterNextRender(() => this.loadCutoffs());
@@ -61,9 +66,10 @@ export class Payroll implements OnInit {
   isUploadModalVisible: boolean = false;
   isAcceptedRowsModalVisible: boolean = false;
   isSubmitDisabled: boolean = true;
-  tableRows!: Array<any>;
+  tableRows: Array<any> = [];
   tableColumns!: Array<string>;
   tableRowsId: Array<string> = [];
+  tableActions: Array<any> = [];
   dataUpload: Upload= {attendance: [], expense: [], allowance: []};
   createPayrollFormGroup = new FormGroup({
     startDate: new FormControl('', {
@@ -105,15 +111,16 @@ export class Payroll implements OnInit {
         },
       ],
     };
-    this.initializeTableRows();
-    this.initializeTableColumns();
     if (isPlatformBrowser(this.platformId)) {
       this.loadAttendance();
     }
+    this.initializeTableColumns();
+  }
+
+  ngOnChanges(){
   }
 
   initializeTableRows(): void{
-    this.tableRows = structuredClone(this.mockData.tableRows);
     this.tableRows.forEach(row => {
       this.tableRowsId.push(row.id)
       delete row.id
@@ -121,7 +128,7 @@ export class Payroll implements OnInit {
   }
 
   initializeTableColumns(): void{
-    this.tableColumns = this.mockData.tableColumns
+    this.tableColumns = tableColumns;
   }
 
   onSubmit(){
@@ -149,19 +156,37 @@ export class Payroll implements OnInit {
   endDateOutputListener(message:string): void{
     this.createPayrollFormGroup.controls.endDate.setValue(message)
   }
+  idOutputListener(message: string): void{
+    this.router.navigateByUrl(`/cutoff/${message}`)
+  }
 
   //async functions
 
+  
+  
   loadAttendance(): void {
     this.payrollService.getAttendance().subscribe({
-      next: (response) => {
+      next: (response: any[]) => {
+        console.log('API response:', response);
+
+        const rows: payrollDraft[] = response.map(r => ({
+          id: r.draftId,
+          period: r.period,
+          payrollReady: '20 out of 50 employees',
+          status: r.isFinalized ? 'Finalized' : 'Draft',
+          action: r.isFinalized ? 'View' : 'Continue'
+        }));
+
+        // Update IDs separately
+        this.tableRowsId = rows.map(row => String(row.id));
+        // Remove IDs without mutating original objects
+        this.tableRows = rows.map(({ id, ...row }) => row);
         debugger;
-        let x  = response;
-        console.log('Attendance data:', response);
       },
       error: (error) => {
-        console.error('Failed to load attendance:', error);
+        console.error('Failed to load payroll draft:', error);
       }
     });
   }
+
 }
