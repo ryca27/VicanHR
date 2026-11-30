@@ -90,7 +90,7 @@ export class LoginComponent {
       // Keep only if the parent needs this event.
       this.loginRequested.emit(credentials);
   
-      await this.router.navigateByUrl('/payroll');
+      await this.router.navigateByUrl('/');
   
     } catch (error: unknown) {
       console.error('LOGIN ERROR:', error);

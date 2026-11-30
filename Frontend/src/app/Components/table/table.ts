@@ -127,12 +127,9 @@ export class TableComponent implements OnInit, OnChanges {
 
   getActionRows(){
     this.actionRows = [];
-    debugger;
     for (const rowArray of this.actionRowsInput){
-      debugger;
       let rowToAdd: {imgSrc: string, isDisabled: boolean}[]  = [];
       for(const row of rowArray){
-        debugger;
         let actionToAppend: {imgSrc: string, isDisabled: boolean} = {
           imgSrc : actionList.filter(a => a.value == row.value)[0].imgSrc,
             isDisabled: row.isDisabled
@@ -260,7 +257,6 @@ export class TableComponent implements OnInit, OnChanges {
   }
 
   onClickActionWord(id: string): void{
-    debugger;
     this.idOutput.emit(id)
   }
 }

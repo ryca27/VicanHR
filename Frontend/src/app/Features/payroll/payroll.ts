@@ -181,7 +181,6 @@ export class Payroll implements OnInit {
         this.tableRowsId = rows.map(row => String(row.id));
         // Remove IDs without mutating original objects
         this.tableRows = rows.map(({ id, ...row }) => row);
-        debugger;
       },
       error: (error) => {
         console.error('Failed to load payroll draft:', error);
