@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { AttendancePost } from './modals/upload/upload.models';
+import { AttendancePost } from '../modals/upload/upload.models';
 
 @Component({
   imports: [RouterLink],
