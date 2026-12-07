@@ -4,7 +4,9 @@ import { ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AttendanceAdjustmentSource, AttendanceHourField, AttendancePost, AttendanceRecord } from '../modals/upload/upload.models';
 import { Component, OnInit, inject, ElementRef, ViewChild } from '@angular/core';
-import {demoAttentionIssues, demoExpenseAllocation, demoLedgerEmployee, statusList, payrollColumns, payrollCutoffEmployees, payrollDeductionColumns, deductionSourceKeys, expenseDeductionKeys} from './payroll-cutoff-constants';
+import {demoAttentionIssues, demoExpenseAllocation, demoLedgerEmployee, statusList, payrollColumns, payrollCutoffEmployees, 
+  payrollDeductionColumns, deductionSourceKeys, expenseDeductionKeys} from './payroll-cutoff-constants';
+  import {PayrollCutoffService} from './payroll-cutoff.service'
 import {employeeTableActionPreparation, employeeTablePreparation, payslipToGeneratePreparation} from './payroll-cutoff.mapper'
 import {FormControl, ReactiveFormsModule, Validators, FormArray, FormGroup, FormBuilder,} from '@angular/forms'
 import { PdfService } from './../../../services/pdf-service'
@@ -31,6 +33,7 @@ import { PayrollCutoffEmployee } from './payroll-cutoff.models';
 export class PayrollCutoff implements OnInit {
   private route = inject(ActivatedRoute);
   private changes = inject(ChangeDetectorRef);
+  private payrollCutoffService = inject(PayrollCutoffService)
   private destroyRef = inject(DestroyRef);
   private requestVersion = 0;
   loadError = '';
@@ -141,6 +144,11 @@ export class PayrollCutoff implements OnInit {
   }
 
   async loadCutoff(id: string) {
+    this.payrollCutoffService.getDraftRecordById(id).subscribe({
+      next: (response: any) => {
+        debugger;
+      }
+    })
     const version = ++this.requestVersion;
     this.loadError = '';
     this.demoMode = false;

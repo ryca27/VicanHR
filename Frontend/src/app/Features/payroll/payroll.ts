@@ -112,7 +112,7 @@ export class Payroll implements OnInit {
       ],
     };
     if (isPlatformBrowser(this.platformId)) {
-      this.loadAttendance();
+      this.loadDrafts();
     }
     this.initializeTableColumns();
   }
@@ -164,8 +164,8 @@ export class Payroll implements OnInit {
 
   
   
-  loadAttendance(): void {
-    this.payrollService.getAttendance().subscribe({
+  loadDrafts(): void {
+    this.payrollService.getDraftRecords().subscribe({
       next: (response: any[]) => {
         console.log('API response:', response);
 

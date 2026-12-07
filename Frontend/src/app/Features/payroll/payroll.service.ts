@@ -10,14 +10,14 @@ export class PayrollService {
 
   private http = inject(HttpClient);
 
-  private readonly apiUrl = '/api/payroll/drafts';
+  private readonly draftUrl = '/api/payroll/drafts';
 
   constructor() {}
 
-  // GET ATTENDANCE RECORDS
-  getAttendance(): Observable<any> {
+  // GET Draft RECORDS
+  getDraftRecords(): Observable<any> {
     return this.http.get<any>(
-      this.apiUrl,
+      this.draftUrl,
       { withCredentials: true }
     );
   }
