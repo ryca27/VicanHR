@@ -1,10 +1,14 @@
 <main class="records">
+  @if (testing()) {
+    <a class="back" routerLink="/payroll/testing">← Payroll testing</a>
+  } @else {
   <a class="back" routerLink="/payroll">← Payroll dashboard</a>
   <nav aria-label="Payroll records">
     <a routerLink="/expay" routerLinkActive="selected" ariaCurrentWhenActive="page">Expenses and payments</a>
     <a routerLink="/payroll/thirteenth-month" routerLinkActive="selected" ariaCurrentWhenActive="page">13th-month pay</a>
     <a routerLink="/payroll/drafts" routerLinkActive="selected" ariaCurrentWhenActive="page">Payroll drafts</a>
   </nav>
+  }
 
   @switch (section()) {
     @case ('expenseOverview') {
@@ -12,7 +16,7 @@
       <p>Select an employee to view their expenses, loans and payments.</p>
     }
     @case ('expenseEmployee') {
-      <p><a routerLink="/expay">← Employee overview</a></p>
+      @if (!testing()) { <p><a routerLink="/expay">← Employee overview</a></p> }
       <h1>{{ expenseDetail()?.employeeName || 'Employee expenses and payments' }}</h1>
       @if (expenseDetail(); as detail) {
         <p>Employee ID {{ detail.employeeId }}</p>
@@ -30,6 +34,7 @@
       <p>Open a draft to review the calculated amounts and see whether payroll was finalized.</p>
     }
     @case ('draft') {
+        @if (overrideStatus(); as message) { <p role="status">{{ message }}</p> }
       <h1>Payroll draft @if (draft(); as detail) { #{{ detail.draftId }} }</h1>
     }
   }
@@ -129,7 +134,7 @@
                       <td>{{ expense.detachment || '—' }}</td>
                       <td>{{ expense.label }}</td>
                       <td>{{ expense.amount | currency:'PHP':'symbol-narrow' }}</td>
-                      <td><a [routerLink]="['/payroll/drafts', expense.draftId]">View payroll #{{ expense.draftId }}</a></td>
+                      <td><a [routerLink]="[testing() ? '/payroll/testing/drafts' : '/payroll/drafts', expense.draftId]">View payroll #{{ expense.draftId }}</a></td>
                     </tr>
                   }
                 </tbody>
@@ -181,35 +186,89 @@
         } @else { <p>No payroll drafts have been saved yet.</p> }
       }
       @case ('draft') {
+        @if (overrideStatus(); as message) { <p role="status">{{ message }}</p> }
         @if (draft(); as detail) {
-          <p>{{ detail.period }} <span class="status" [class.closed]="detail.isFinalized">{{ detail.isFinalized ? 'Finalized' : 'Draft' }}</span></p>
+          <p>{{ detail.period }} @if (detail.isTest) { <span class="status">Test</span> } <span class="status" [class.closed]="detail.isFinalized">{{ detail.isFinalized ? 'Finalized' : 'Draft' }}</span></p>
+          @if (detail.payrollLayout === 'staff') {
+            @for (warning of detail.warnings; track warning) { <p class="note">{{ warning }}</p> }
+          }
           @if (detail.finalizedAt) { <p>Finalized {{ detail.finalizedAt | date:'mediumDate' }}</p> }
+          @if (focusRegisterRow() !== null) {
+            <p><a [routerLink]="[]" [queryParams]="{ registerRow: null }" queryParamsHandling="merge">Show all employees</a></p>
+            @if (!displayedDraftRows().length) { <p>That register row could not be found in this draft.</p> }
+          }
           <div class="table-scroll" tabindex="0" role="region" aria-label="Draft employee amounts">
             <table>
-              <thead><tr><th scope="col">Employee</th><th scope="col">Detachment</th><th scope="col">Gross pay</th><th scope="col">Deductions</th><th scope="col">Net pay</th><th scope="col">Loan deductions</th></tr></thead>
+              <thead><tr><th scope="col">Employee</th><th scope="col">Detachment</th><th scope="col">Gross pay</th><th scope="col">Deductions</th><th scope="col">Net pay</th><th scope="col">Breakdown</th></tr></thead>
               <tbody>
-                @for (entry of detail.employees; track entry.registerRow) {
+                @for (entry of displayedDraftRows(); track entry.registerRow) {
                   <tr>
                     <td><strong>{{ entry.employeeName }}</strong>@if (entry.employeeId) { <small>{{ entry.employeeId }}</small> }</td>
                     <td>{{ entry.detachment || '—' }}</td>
                     <td>{{ entry.grossPay | currency:'PHP':'symbol-narrow' }}</td>
-                    <td>{{ entry.totalDeductions | currency:'PHP':'symbol-narrow' }}</td>
-                    <td><strong>{{ entry.netPay | currency:'PHP':'symbol-narrow' }}</strong></td>
+                    <td>{{ (entry.totalDeductions | currency:'PHP':'symbol-narrow') ?? 'Unavailable' }}</td>
+                    <td><strong>{{ (entry.netPay | currency:'PHP':'symbol-narrow') ?? 'Unavailable' }}</strong></td>
                     <td>
-                      @for (deduction of loanDeductions(entry.allocatedExpenses); track deduction[0]) {
-                        <small>Loan #{{ deduction[0] }} · {{ deduction[1] | currency:'PHP':'symbol-narrow' }}</small>
-                      } @empty { — }
+                      <details [open]="focusRegisterRow() === entry.registerRow">
+                        <summary>Pay details</summary>
+                        <small>Register row {{ entry.registerRow }}</small>
+                        @if (entry.employeeType) {
+                          <p>{{ entry.employeeType.replace('_', ' ') }} @if (entry.profileDailyRate) { · Profile rate {{ entry.profileDailyRate | currency:'PHP':'symbol-narrow' }} }</p>
+                        }
+                        @if (entry.statutory; as statutory) {
+                          <p>Original withholding calculation {{ statutory.withholdingTax | currency:'PHP':'symbol-narrow' }}
+                            · {{ statutory.taxTreatmentSource === 'register' ? 'Register amount' : statutory.taxTreatment?.replaceAll('_', ' ') }}
+                          </p>
+                          @if (statutory.taxTreatmentSource !== 'register') {
+                            <p>BIR comparison {{ (statutory.birComparison?.withholdingTax | currency:'PHP':'symbol-narrow') ?? 'Unavailable' }}</p>
+                          }
+                        }
+                        @for (section of [
+                          { title: 'Earnings and allowances', items: entry.breakdown.earnings },
+                          { title: 'Expenses and deductions', items: entry.breakdown.deductions },
+                          { title: 'Workbook items for review', items: entry.sourceItems }
+                        ]; track section.title) {
+                          @if (section.items?.length) {
+                            <h4>{{ section.title }}</h4>
+                            <dl class="pay-breakdown">
+                              @for (item of section.items; track $index) {
+                                <dt>{{ item.label }} <small>{{ item.category }}</small></dt>
+                                <dd>{{ (item.amount | currency:'PHP':'symbol-narrow') ?? 'Unavailable' }}</dd>
+                              }
+                            </dl>
+                          }
+                        }
+                        <app-draft-amount-override
+                          [draftId]="detail.draftId"
+                          [registerRow]="entry.registerRow"
+                          [choices]="entry.overrideChoices ?? []"
+                          [history]="entry.amountOverrides ?? []"
+                          [finalized]="detail.isFinalized"
+                          [initialKey]="focusRegisterRow() === entry.registerRow ? 'SSS contribution' : undefined"
+                          (saved)="applyUpdatedDraftRow(detail.draftId, $event)"
+                        />
+                      </details>
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
+          @if (detail.unmatchedSourceItems?.length) {
+            <details class="review-notes">
+              <summary>Workbook items requiring an employee match</summary>
+              <ul>
+                @for (item of detail.unmatchedSourceItems; track $index) {
+                  <li>{{ item.employeeId }} · {{ item.category }} · {{ item.label }} · {{ item.amount | currency:'PHP':'symbol-narrow' }}</li>
+                }
+              </ul>
+            </details>
+          }
           <details class="review-notes">
             <summary>Review notes</summary>
-            @for (entry of detail.employees; track entry.registerRow) {
+            @for (entry of displayedDraftRows(); track entry.registerRow) {
               @if (entry.issues.length) {
-                <h3>{{ entry.employeeName }}@if (entry.detachment) { · {{ entry.detachment }} }</h3>
+                <h3>{{ entry.employeeName }}@if (entry.detachment) { · {{ entry.detachment }} }@if (detail.payrollLayout === 'staff') { · Register row {{ entry.registerRow }} }</h3>
                 <ul>
                   @for (issue of entry.issues; track $index) {
                     <li>{{ issue.reason }} {{ issue.action }}</li>

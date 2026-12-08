@@ -10,5 +10,6 @@ import { NgClass } from '@angular/common';
 export class CardComponent {
   @Input() header: string = '';
   @Input() display: string = '';
+  @Input() note = '';
   @Input() color: string = '';
 }

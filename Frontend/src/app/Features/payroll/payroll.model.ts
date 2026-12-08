@@ -1,10 +1,8 @@
-export interface payrollDraft{
-    id: number,
-    period: string,
-    status: string,
-    payrollReady?: string,
-    action: string
-
+export interface PayrollDraftSummary {
+    draftId: number;
+    sourceCutoffId?: number | null;
+    period: string;
+    isFinalized: boolean;
 }
 
 export interface Attendance {
@@ -98,4 +96,21 @@ export interface CreatePayroll{
     period: string,
     isAttendanceAdjustment: boolean,
     employee: Employee[]
+}
+export interface CutoffWorkbookItem {
+  label: string;
+  category: 'Expense' | 'Allowance' | 'Adjustment';
+  amount: string;
+  sourceEmployeeId: string | null;
+  sourceEmployeeName: string | null;
+}
+
+export interface CutoffPayrollWorkbooks {
+  period: string;
+  detachment: string;
+  workbooks: {
+    filename: string;
+    matched: (CutoffWorkbookItem & { employeeId: string | null; employeeName: string; matchedBy: string })[];
+    unmatched: (CutoffWorkbookItem & { reason: string })[];
+  }[];
 }

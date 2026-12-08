@@ -18,10 +18,12 @@ from django.conf import settings
 from django.contrib import admin
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.contrib.auth.views import LoginView
-from attendance.api import attendance, attendance_detail, preview_workbook
-from attendance.payroll_api import create_payroll_draft, payroll_draft
+from attendance.api import attendance, attendance_detail, attendance_row_update, preview_workbook
+from attendance.payroll_overrides import override_draft_amount
+from attendance.payroll_api import attendance_reconciliation, create_payroll_draft, payroll_draft
+from attendance.workbooks.api import preview_payroll_workbook, save_cutoff_workbooks
 from attendance.payroll_ledger_api import (
-    expense_employee_detail, expense_employees, finalize_payroll_draft, payroll_loan_payment, payroll_loans, thirteenth_month_pay,
+    expense_employee_detail, expense_employees, finalize_payroll_draft, payroll_employee_postings, payroll_loan_payment, payroll_loans, thirteenth_month_pay,
 )
 from .login import csrf, session_login
 from attendance.views import upload_summary
@@ -33,9 +35,14 @@ from drf_spectacular.views import (
 )
 
 urlpatterns = [
+    path("api/payroll/cutoffs/<int:pk>/workbooks/", save_cutoff_workbooks),
+    path("api/payroll/workbooks/preview/", preview_payroll_workbook),
     path("api/payroll/drafts/", create_payroll_draft),
     path("api/payroll/drafts/<int:pk>/", payroll_draft),
+    path("api/payroll/drafts/<int:pk>/amount-overrides/", override_draft_amount),
+    path("api/payroll/drafts/<int:pk>/attendance/<int:cutoff_id>/", attendance_reconciliation),
     path("api/payroll/drafts/<int:pk>/finalize/", finalize_payroll_draft),
+    path("api/payroll/employee-postings/", payroll_employee_postings),
     path("api/payroll/loans/", payroll_loans),
     path("api/payroll/expense-employees/", expense_employees),
     path("api/payroll/expense-employees/detail/", expense_employee_detail),
@@ -45,6 +52,7 @@ urlpatterns = [
     path("api/auth/login/", session_login),
     path("api/attendance/preview/", preview_workbook),
     path("api/attendance/<int:pk>/", attendance_detail),
+    path("api/attendance/<int:pk>/employee-hours/", attendance_row_update),
     path("api/attendance/", attendance),
     path("attendance/login/", LoginView.as_view(template_name="attendance/login.html",
                                                next_page="attendance-upload"), name="attendance-login"),

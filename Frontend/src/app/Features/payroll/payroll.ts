@@ -1,51 +1,61 @@
 import { RouterLink } from '@angular/router';
-import { Component, OnInit, OnChanges, signal, afterNextRender,inject, PLATFORM_ID } from '@angular/core';
+import { Component, computed, OnInit, signal, afterNextRender,inject, PLATFORM_ID } from '@angular/core';
 import {FormControl, ReactiveFormsModule, Validators, FormGroup, FormBuilder} from '@angular/forms'
 import { isPlatformBrowser } from '@angular/common';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { provideNativeDateAdapter } from '@angular/material/core';
-import { FormField } from '@angular/forms/signals';
 import { PayrollService } from './payroll.service';
-import { Router } from '@angular/router';
+import type { PayrollDraftSummary } from './payroll.model';
+import type { SavedPayrollCutoff } from './modals/upload/upload.models';
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { groupPayrollPeriods, payrollPeriodTableRow } from './payroll-periods';
+import { demoLedgerEmployee } from './payroll-cutoff/payroll-cutoff-constants';
 
 // Components Import
-import {TextboxComponent} from './../../Components/textbox/textbox'
-import {DropdownComponent} from './../../Components/dropdown/dropdown'
 import {ButtonComponent} from './../../Components/button/button'
 import {TableComponent} from './../../Components/table/table'
 import {DoubleDatePickerComponent} from './../../Components/double-date-picker/double-date-picker'
 import {UploadModal} from './modals/upload/upload';
+import { PayrollUploadTrigger } from './upload-trigger/upload-trigger';
 import {AcceptedRowsModal} from './modals/accepted-rows/accepted-rows';
 import { AttendancePost, Upload } from './modals/upload/upload.models'
-import { payrollDraft} from './payroll.model';
 import {tableColumns} from './payroll-constants';
 
 
 @Component({
   selector: 'app-payroll',
-  imports: [RouterLink, TextboxComponent,
-    DropdownComponent,
+  imports: [RouterLink,
     TableComponent,
     DoubleDatePickerComponent,
     ButtonComponent,
     UploadModal,
+    PayrollUploadTrigger,
     AcceptedRowsModal,
     MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
-    ReactiveFormsModule, FormField],
+    ReactiveFormsModule],
   providers:[provideNativeDateAdapter()],
   templateUrl: './payroll.html',
   styleUrl: './payroll.scss',
 })
 export class Payroll implements OnInit {
-  savedCutoffs = signal<{cutoffId: number; period: string; detachment: string}[]>([]);
+  savedCutoffs = signal<SavedPayrollCutoff[]>([]);
+  workbookStatus = signal('');
+  loadingCutoffs = signal(true);
   readError = signal('');
+  draftError = signal('');
+  loadingDrafts = signal(true);
+  private readonly route = inject(ActivatedRoute);
+  private readonly query = toSignal(this.route.queryParamMap, { requireSync: true });
+  readonly testing = this.route.snapshot.data['testing'] === true;
+  readonly demoEmployeeId = demoLedgerEmployee.id;
   private payrollService = inject(PayrollService);
   private readonly platformId = inject(PLATFORM_ID);
-  private router = inject(Router);
+
 
 
   constructor() {
@@ -53,23 +63,33 @@ export class Payroll implements OnInit {
   }
 
   async loadCutoffs() {
+    this.loadingCutoffs.set(true);
+    this.readError.set('');
     try {
-      const response = await fetch('/api/attendance/');
+      const response = await fetch(this.testing ? '/api/attendance/?scope=testing' : '/api/attendance/');
       if (!response.ok) throw new Error('Sign in with an admin or finance account to view saved attendance.');
       this.savedCutoffs.set(await response.json());
     } catch (error) {
       this.readError.set(error instanceof Error ? error.message : 'Could not load attendance.');
+    } finally {
+      this.loadingCutoffs.set(false);
     }
   }
 
-  mockData: any = {}
   isUploadModalVisible: boolean = false;
   isAcceptedRowsModalVisible: boolean = false;
   isSubmitDisabled: boolean = true;
-  tableRows: Array<any> = [];
-  tableColumns!: Array<string>;
-  tableRowsId: Array<string> = [];
-  tableActions: Array<any> = [];
+  readonly tableColumns = tableColumns;
+  private readonly drafts = signal<PayrollDraftSummary[]>([]);
+  readonly periods = computed(() => groupPayrollPeriods(this.savedCutoffs(), this.drafts(), this.testing));
+  readonly selectedPeriod = computed(() => this.periods().find(period => period.id === this.query().get('period')));
+  readonly tableRows = computed(() => this.periods().map(payrollPeriodTableRow));
+  readonly tableRowsId = computed(() => this.periods().map(period => period.id));
+  readonly tableLinks = computed(() => Object.fromEntries(this.periods().map(period =>
+    [period.id, !this.testing && period.cutoffs.length
+      ? { path: ['/cutoff/period', period.id] }
+      : { path: this.testing ? '/payroll/testing' : '/payroll', queryParams: { period: period.id } }],
+  )));
   dataUpload: Upload= {attendance: [], expense: [], allowance: []};
   createPayrollFormGroup = new FormGroup({
     startDate: new FormControl('', {
@@ -81,59 +101,17 @@ export class Payroll implements OnInit {
   })
   
 
-  ngOnInit(){
-    this.mockData = {
-      tableColumns: ['Period', 'Detachment', 'Payroll Ready Employees', 'Payroll Status', 'Action'],
-      tableRows:[
-        {
-          id: '1',
-          cutoffDate:'2026 Jan 1-15',
-          detachment: 'HQ',
-          payrollReady: '10 out of 100',
-          payrollStatus: 'Draft',
-          action:'Continue'
-        },
-        {
-          id: '2',
-          cutoffDate:'2025 Dec 16-31',
-          detachment: 'HQ',
-          payrollReady: '100 out of 100',
-          payrollStatus: 'Draft',
-          action:'Continue'
-        },
-        {
-          id: '3',
-          cutoffDate:'2025 Dec 1-15',
-          detachment: 'HQ',
-          payrollReady: '50 out of 50',
-          payrollStatus: 'Draft',
-          action:'Continue'
-        },
-      ],
-    };
-    if (isPlatformBrowser(this.platformId)) {
-      this.loadDrafts();
-    }
-    this.initializeTableColumns();
+  onWorkbooksSaved(message: string): void {
+    this.workbookStatus.set(message);
+    void this.loadCutoffs();
   }
 
-  ngOnChanges(){
+  ngOnInit() {
+    if (isPlatformBrowser(this.platformId)) this.loadDrafts();
   }
 
-  initializeTableRows(): void{
-    this.tableRows.forEach(row => {
-      this.tableRowsId.push(row.id)
-      delete row.id
-    })
-  }
-
-  initializeTableColumns(): void{
-    this.tableColumns = tableColumns;
-  }
-
-  onSubmit(){
-    console.log(this.createPayrollFormGroup.value)
-    this.isUploadModalVisible = true
+  onSubmit(): void {
+    this.isUploadModalVisible = true;
   }
 
   closeUploadModalListener(message: boolean){
@@ -156,36 +134,16 @@ export class Payroll implements OnInit {
   endDateOutputListener(message:string): void{
     this.createPayrollFormGroup.controls.endDate.setValue(message)
   }
-  idOutputListener(message: string): void{
-    this.router.navigateByUrl(`/cutoff/${message}`)
-  }
-
-  //async functions
-
-  
-  
   loadDrafts(): void {
-    this.payrollService.getDraftRecords().subscribe({
-      next: (response: any[]) => {
-        console.log('API response:', response);
-
-        const rows: payrollDraft[] = response.map(r => ({
-          id: r.draftId,
-          period: r.period,
-          payrollReady: '20 out of 50 employees',
-          status: r.isFinalized ? 'Finalized' : 'Draft',
-          action: r.isFinalized ? 'View' : 'Continue'
-        }));
-
-        // Update IDs separately
-        this.tableRowsId = rows.map(row => String(row.id));
-        // Remove IDs without mutating original objects
-        this.tableRows = rows.map(({ id, ...row }) => row);
+    this.payrollService.getDraftRecords(this.testing ? 'testing' : 'live').subscribe({
+      next: drafts => {
+        this.drafts.set(drafts);
+        this.loadingDrafts.set(false);
       },
-      error: (error) => {
-        console.error('Failed to load payroll draft:', error);
-      }
+      error: () => {
+        this.draftError.set('Could not load payroll records. Sign in as Admin or Finance.');
+        this.loadingDrafts.set(false);
+      },
     });
   }
-
 }

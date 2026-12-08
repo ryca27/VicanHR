@@ -1,1 +1,1 @@
-export const tableColumns = ['Period', 'Payroll Ready Employees', 'Payroll Status', 'Action']
+export const tableColumns = ['Period', 'Payroll Status', 'Base Attendance Rows', 'Additional Inputs', 'Draft Runs', 'Finalized Runs'];

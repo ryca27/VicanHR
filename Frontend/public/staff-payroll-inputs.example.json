@@ -1,0 +1,30 @@
+{
+  "payDate": "2026-11-30",
+  "contributionMonth": "2026-11-01",
+  "payFrequency": "semi_monthly",
+  "contributionShareThroughCutoff": "1",
+  "employees": [
+    {
+      "employeeId": "EXAMPLE-001",
+      "employeeName": "Example, Employee",
+      "employeeType": "staff",
+      "dailyRate": "800.00",
+      "lateOrUndertimeMinutes": "0",
+      "holidayWork": [],
+      "minimumDailyWage": "750.00",
+      "wageOrder": "Replace with the applicable approved wage order",
+      "minimumWageEarnerConfirmed": false,
+      "sssMonthlyRemuneration": "20000.00",
+      "philhealthMonthlyBasicSalary": "20000.00",
+      "pagibigMonthlyFundSalary": "20000.00",
+      "alreadyDeducted": {
+        "sss": "500.00",
+        "philhealth": "250.00",
+        "pagibig": "100.00"
+      },
+      "otherTaxableRegularPay": "0.00",
+      "otherTaxableSupplementaryPay": "0.00",
+      "withholdingMethod": "periodic"
+    }
+  ]
+}

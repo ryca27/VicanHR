@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { Textbox } from './textbox';
+import { TextboxComponent } from './textbox';
 
-describe('Textbox', () => {
-  let component: Textbox;
-  let fixture: ComponentFixture<Textbox>;
+describe('TextboxComponent', () => {
+  let component: TextboxComponent;
+  let fixture: ComponentFixture<TextboxComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Textbox],
+      imports: [TextboxComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Textbox);
+    fixture = TestBed.createComponent(TextboxComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });
