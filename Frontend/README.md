@@ -2,14 +2,6 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.8.
 
-## Source layout
-
-- `src/app/Features/payroll/` holds the payroll dashboard, cutoff, draft review, upload workflow, and payslips. Payroll and login routes load their components on demand.
-- `src/app/Features/payroll/payroll-cutoff/data/` loads saved cutoffs, builds the register columns, and calculates the visible summary from filtered rows. The cutoff component owns filters, selection, and PDF downloads. The finalization dialog owns confirmation, feedback, and keyboard dismissal.
-- `src/app/Components/` holds shared controls. Feature code reuses these for tables, buttons, cards, and file selection.
-
-Run `npm test -- --watch=false` from `Frontend/` to verify the Angular suite.
-
 ## Development server
 
 In a terminal at the repository root, start the Django backend on port 8080. See the [backend setup guide](../Backend/README.md) for Docker and Colima setup.

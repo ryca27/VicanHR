@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TableTabComponent } from './table-tab';
+import { TableTab } from './table-tab';
 
-describe('TableTabComponent', () => {
-  let component: TableTabComponent;
-  let fixture: ComponentFixture<TableTabComponent>;
+describe('TableTab', () => {
+  let component: TableTab;
+  let fixture: ComponentFixture<TableTab>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [TableTabComponent],
+      imports: [TableTab],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(TableTabComponent);
+    fixture = TestBed.createComponent(TableTab);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

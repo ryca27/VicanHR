@@ -1,8 +1,6 @@
 <main class="preview">
-  <a class="back" [routerLink]="testing() ? '/payroll/testing' : '/payroll'"><span aria-hidden="true">←</span> Payroll</a>
-  @if (showPayroll()) {
-    <app-cutoff-workbooks [cutoffId]="cutoffId()" [testing]="testing()" />
-  } @else if (selectedAttendance(); as saved) {
+  <a class="back" routerLink="/payroll"><span aria-hidden="true">←</span> Payroll</a>
+  @if (selectedAttendance(); as saved) {
     <header class="overview">
       <h1>Saved attendance</h1>
       <dl>

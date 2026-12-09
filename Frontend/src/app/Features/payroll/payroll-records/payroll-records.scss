@@ -101,12 +101,3 @@ td small { display: block; color: #526479; }
 
 .records .section-heading { margin: 22px 0 8px; }
 .filters button:disabled { opacity: .5; cursor: default; }
-
-.pay-breakdown {
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) auto;
-  gap: 6px 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.pay-breakdown dd { margin: 0; text-align: right; }

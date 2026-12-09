@@ -1,63 +1,23 @@
-@if (testing) {
-  <section class="payroll-record-links" aria-label="Payroll testing">
-    <h1>Payroll testing</h1>
-    <a routerLink="/payroll">Payroll dashboard</a>
-    <a routerLink="/cutoff/demo">Demo cutoff and payslips</a>
-    <a routerLink="/payroll/testing/expenses" [queryParams]="{ employeeId: demoEmployeeId }">Demo expenses and payments</a>
-    <a routerLink="/payroll/testing/thirteenth-month">Test 13th-month pay</a>
-  </section>
-} @else {
 <section class="payroll-record-links" aria-label="Payroll records">
   <h2>Payroll records</h2>
   <a routerLink="/expay">Expenses and payments</a>
   <a routerLink="/payroll/thirteenth-month">13th-month pay</a>
   <a routerLink="/payroll/drafts">Payroll drafts</a>
-  <a routerLink="/payroll/testing">Payroll testing</a>
 </section>
-}
 
 <div class="container">
     <div class="row-container list">
-        <h2>{{ testing ? 'Test payroll records' : 'Payroll cutoffs and runs' }}</h2>
-        @if (draftError()) { <p role="alert">{{ draftError() }}</p> }
-        @if (loadingDrafts() || loadingCutoffs()) { <p role="status">Loading payroll records…</p> }
-        @if (tableRows().length) {
+        <h1>Payroll Cutoffs</h1>
+        <h3>View Existing cutoff</h3>
+
           <app-table
-            [columnsInput]="tableColumns"
-            [rowsInput]="tableRows()"
-            [rowsIdInput]="tableRowsId()"
-            [firstCellLinks]="tableLinks()"
-          />
-        } @else if (!loadingDrafts() && !loadingCutoffs() && !draftError() && !readError()) {
-          <p>{{ testing ? 'No test payroll records yet.' : 'Upload a DTR to create your first payroll cutoff.' }}</p>
-        }
-        @if (selectedPeriod(); as period) {
-          <section class="period-details" aria-labelledby="period-details-heading">
-            <h3 id="period-details-heading">{{ period.label }}</h3>
-            @if (!testing && period.cutoffs.length) {
-              <p><a [routerLink]="['/cutoff/period', period.id]">Open payroll cutoff</a></p>
-            } @else {
-              @for (draft of period.drafts; track draft.draftId) {
-                <p><a [routerLink]="[testing ? '/payroll/testing/drafts' : '/payroll/drafts', draft.draftId]">
-                  {{ draft.isFinalized ? 'Finalized payroll' : 'Payroll draft' }}
-                </a> · {{ draft.period }}</p>
-              }
-              @for (cutoff of period.cutoffs; track cutoff.cutoffId) {
-                <div class="period-cutoff">
-                  <strong>{{ cutoff.detachment }}</strong>
-                  <a [routerLink]="['/attendance', cutoff.cutoffId]"
-                    [queryParams]="{ view: 'payroll', scope: 'testing' }">Expenses and allowances</a>
-                </div>
-              }
-            }
-          </section>
-        }
+          [columnsInput]="tableColumns"
+          [rowsInput]="tableRows"
+          [rowsIdInput]="tableRowsId"
+          (idOutput)="idOutputListener($event)"
+      ></app-table>
+        
     </div>
-    @if (testing) {
-      <div class="row-container action">
-        <app-button [label]="'Upload test files'" [color]="'blue'" [size]="'medium'" (click)="onSubmit()"></app-button>
-      </div>
-    } @else {
     <div class="row-container action">
       <form [formGroup]="createPayrollFormGroup">
         <h1>New Payroll Cutoff</h1>
@@ -87,22 +47,15 @@
         
           
     </div>
-    }
 </div>
-
-<app-payroll-upload-trigger [floating]="true" (opened)="onSubmit()" />
 
 <upload-modal 
   [isOpen]="isUploadModalVisible" 
-  [title]="'Upload File'"
-  [allowPayrollDraft]="true"
-  [testing]="testing"
+  [title]="'Upload File'" 
   [startDate]="createPayrollFormGroup.value.startDate ?? ''"
   [endDate]="createPayrollFormGroup.value.endDate ?? ''"
   [savedCutoffs]="savedCutoffs()"
   (dataUploadOutput)="dataUploadOutputListener($event)"
-  (cutoffSaved)="loadCutoffs()"
-  (workbooksSaved)="onWorkbooksSaved($event)"
   (isSubmit)="closeUploadModalListener($event)"> </upload-modal>
 
 @if(dataUpload){
@@ -114,10 +67,12 @@
   </accepted-rows-modal>
 }
 
-@if (workbookStatus()) { <p class="payroll-record-links" role="status">{{ workbookStatus() }}</p> }
-@if (readError()) {
-  <div class="payroll-record-links">
-    <p role="alert">{{ readError() }}</p>
-    <app-button label="Retry" color="blue" size="medium" (click)="loadCutoffs()" />
-  </div>
-}
+<section aria-label="Saved attendance">
+  <h2>Saved attendance</h2>
+  <p><a routerLink="/cutoff/demo">Open demo payroll cutoff</a></p>
+  @if (readError()) { <p role="alert">{{ readError() }}</p> }
+  @for (cutoff of savedCutoffs(); track cutoff.cutoffId) {
+    <a [routerLink]="['/attendance', cutoff.cutoffId]">{{ cutoff.detachment }} · {{ cutoff.period }}</a>
+    <a [routerLink]="['/cutoff', cutoff.cutoffId]">Open cutoff to upload adjustments</a><br>
+  } @empty { @if (!readError()) { <p>No saved cutoffs.</p> } }
+</section>

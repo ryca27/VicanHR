@@ -1,126 +1,14 @@
 @if(isOpen){
     <div class="modal-overlay" (click)="closeUploadModal()">
         <!-- (click)="$event.stopPropagation()" prevents closing when clicking inside the content box -->
-        <div class="modal-container" [class.draft-dialog]="uploadingPayrollDraft" (click)="$event.stopPropagation()">
+        <div class="modal-container" (click)="$event.stopPropagation()">
           
           <div class="modal-header">
-            <h3>{{ uploadPreview ? 'Upload preview' : uploadingPayrollDraft ? 'Calculate payroll' : title }}</h3>
+            <h3>{{ title }}</h3>
           </div>
       
           <div class="modal-body">
-            @if (uploadPreview; as preview) {
-              <section aria-label="Validated upload files">
-                @for (source of preview.attendance; track $index) {
-                  <div class="upload-alert upload-alert-success">
-                    <span class="upload-alert-icon" aria-hidden="true">✓</span>
-                    <div>
-                      <strong>{{ source.file.name }}</strong>
-                      <p>{{ source.preview.totalEmployees }} employees · {{ source.preview.period }}</p>
-                      <details class="worksheet-results">
-                        <summary>Employees in this file</summary>
-                        <dl>
-                          @for (employee of source.preview.employees; track $index) {
-                            <div>
-                              <dt>{{ employee.employeeName }}</dt>
-                              <dd>{{ employee.regularHours ?? '—' }} regular hours · {{ employee.overtimeHours ?? '—' }} overtime hours</dd>
-                            </div>
-                          }
-                        </dl>
-                      </details>
-                      @if (source.preview.warnings?.length) {
-                        <ul aria-label="Attendance warnings">
-                          @for (warning of source.preview.warnings; track $index) { <li>{{ warning }}</li> }
-                        </ul>
-                      }
-                    </div>
-                  </div>
-                }
-                @for (workbook of preview.payrollWorkbooks; track $index) {
-                  <div class="upload-alert upload-alert-success">
-                    <span class="upload-alert-icon" aria-hidden="true">✓</span>
-                    <div>
-                      <strong>{{ workbook.file.name }}</strong>
-                      <details class="worksheet-results">
-                        <summary>{{ workbook.preview.worksheets.length }} worksheets detected</summary>
-                        <dl>
-                          @for (tab of workbook.preview.worksheets; track tab.name) {
-                            <div><dt>{{ tab.name }}</dt><dd>{{ tab.category }} · {{ tab.itemCount }} items</dd></div>
-                          }
-                        </dl>
-                      </details>
-                    </div>
-                  </div>
-                }
-                @if (preview.payrollWorkbooks.length) {
-                  <label>Payroll cutoff
-                    <select #saveCutoff [value]="sourceCutoffId" [disabled]="saving || !!targetCutoffId" (change)="selectSourceCutoff(saveCutoff.value)">
-                      <option value="" [selected]="!sourceCutoffId">Select a cutoff</option>
-                      @for (cutoff of savedCutoffs; track cutoff.cutoffId) {
-                        <option [value]="cutoff.cutoffId" [selected]="sourceCutoffId === '' + cutoff.cutoffId">{{ cutoff.detachment }} · {{ cutoff.period }}</option>
-                      }
-                    </select>
-                  </label>
-                  @if (!savedCutoffs.length) { <p>Save an attendance cutoff before attaching payroll workbooks.</p> }
-                }
-                @if (preview.payrollWorkbooks.length) {
-                  <p>Save the expense and allowance files to list them on the dashboard.</p>
-                  @if (requiresMergedSave) {
-                    <p>Save this batch to its cutoff before using the merged workbooks to calculate payroll.</p>
-                  }
-                  @if (testing && preview.attendance.length) {
-                    <p>Attendance is previewed in Testing. The expense and allowance files will be saved to the test records.</p>
-                  }
-                } @else if (testing) {
-                  <p>Attendance preview complete. No attendance was saved.</p>
-                }
-                @if (submitError) { <div class="upload-alert" role="alert">{{ submitError }}</div> }
-                <div class="button-container">
-                  <button type="button" [disabled]="saving" (click)="backToUpload()">Back</button>
-                  @if (preview.payrollWorkbooks.length) {
-                    <button type="button" [disabled]="saving || !sourceCutoff" (click)="savePreviewWorkbooks()">
-                      {{ saving ? 'Saving…' : 'Save files to cutoff' }}
-                    </button>
-                    @if (!requiresMergedSave) {
-                      <button type="button" [disabled]="saving" (click)="calculatePreviewPayroll()">Calculate payroll</button>
-                    }
-                    <button type="button" (click)="closeUploadModal()">Back to dashboard</button>
-                  } @else if (testing) {
-                    <button type="button" (click)="closeUploadModal()">Back to dashboard</button>
-                  } @else {
-                    <button type="button" [disabled]="saving" (click)="savePreviewAttendance()">
-                      {{ saving ? 'Saving…' : 'Save attendance' }}
-                    </button>
-                  }
-                </div>
-              </section>
-            } @else {
-            @if (allowPayrollDraft) {
-              <div class="upload-mode" aria-label="Upload type" role="group">
-                <button type="button" [disabled]="saving" [attr.aria-pressed]="!uploadingPayrollDraft"
-                  (click)="selectUploadMode(false)">Attendance</button>
-                <button type="button" [disabled]="saving" [attr.aria-pressed]="uploadingPayrollDraft"
-                  (click)="selectUploadMode(true)">Payroll draft</button>
-              </div>
-            }
-            @if (uploadingPayrollDraft) {
-              <app-payroll-draft-form
-                [staffPayroll]="staffPayroll"
-                [initialSavedStaffInputs]="initialSavedStaffInputs"
-                [cutoffId]="sourceCutoffId"
-                [cutoffs]="savedCutoffs"
-                [attachedFiles]="{ deductions: selectedExpenseWorkbook, staffDtr: selectedStaffDtr, staffAllowances: selectedAllowanceWorkbook }"
-                [saving]="saving"
-                [error]="submitError"
-                (staffPayrollChange)="staffPayroll = $event"
-                (cutoffSelected)="selectSourceCutoff($event)"
-                (draftSubmitted)="uploadDraft($event)"
-                (cancelled)="closeUploadModal()"
-              />
-            } @else {
             <form [formGroup]="uploadFormGroup">
-                @if (testing) {
-                  <p>Attendance files and adjustment selections are available for preview.</p>
-                }
                 @if (targetCutoffPeriod) {
                   <p><strong>Selected cutoff</strong> {{ targetCutoffPeriod }}</p>
                 } @else {
@@ -143,7 +31,7 @@
                           formControlName="fileType">
                         </app-dropdown>
 
-                        @if (uploadFile.get('fileType')?.value === 'attendance_adjustment' && !targetCutoffId && !hasPayrollFiles) {
+                        @if (uploadFile.get('fileType')?.value === 'attendance_adjustment' && !targetCutoffId) {
                           @if (savedCutoffs.length) {
                             <app-dropdown
                               [options]="adjustmentCutoffOptions"
@@ -154,47 +42,27 @@
                             <p role="status">Save an attendance cutoff before uploading an adjustment.</p>
                           }
                         }
-                        @let documentType = uploadFile.get('fileType')?.value;
-                        @if (documentType === 'expenses' || documentType === 'allowances') {
-                          <app-payroll-workbook-picker
-                            [pickerId]="'payroll-workbook-' + i"
-                            [documentType]="documentType === 'allowances' ? 'allowances' : 'expenses'"
-                            [workbook]="uploadFile.get('payrollWorkbook')?.value"
-                            (workbookChecked)="payrollWorkbookChecked($event, i)"
-                          />
-                        } @else {
-                          <app-file-box [id]="i" [fileName]="uploadFile.get('fileName')?.value ?? ''"
-                            (fileContentOutput)="fileContentOutputListener($event, i)"
-                            (fileNameOutput)="fileNameOutputListener($event, i)"
-                          ></app-file-box>
+                        @if(uploadFileArray.controls[i].get('fileType')?.value == 'expenses' ){
+                          <app-dropdown
+                            [options]="expenseTypeOptions"
+                            [label]="expenseTypeLabel"
+                            formControlName="expenseType"
+                          ></app-dropdown>
                         }
-                    @let workbook = uploadFile.get('payrollWorkbook')?.value;
-                    @let worksheetPreview = workbook?.documentType === documentType ? workbook?.preview : null;
+                      <app-file-box [id]="i"
+                      (fileContentOutput)="fileContentOutputListener($event,i )"
+                      (fileNameOutput)="fileNameOutputListener($event,i )"
+                    ></app-file-box>
                     @if (uploadValidationList[i]; as validation) {
                       @if (validation.isShown) {
-                        @let accepted = validation.isAccepted;
                         <div class="upload-alert"
-                          [class.upload-alert-success]="accepted && !validation.warnings?.length"
-                          [class.upload-alert-warning]="accepted && !!validation.warnings?.length"
-                          [attr.role]="accepted ? 'status' : 'alert'">
-                          <span class="upload-alert-icon" aria-hidden="true">{{ accepted && !validation.warnings?.length ? '✓' : '!' }}</span>
+                          [class.upload-alert-success]="validation.isAccepted && !validation.warnings?.length"
+                          [class.upload-alert-warning]="validation.isAccepted && !!validation.warnings?.length"
+                          [attr.role]="validation.isAccepted ? 'status' : 'alert'">
+                          <span class="upload-alert-icon" aria-hidden="true">{{ validation.isAccepted && !validation.warnings?.length ? '✓' : '!' }}</span>
                           <div>
-                            <strong>{{ !accepted ? 'Validation failed' : validation.warnings?.length ? 'Validated with warnings' : 'File validated' }}</strong>
-                            @if (accepted && worksheetPreview) {
-                              <details class="worksheet-results">
-                                <summary>{{ worksheetPreview.worksheets.length }} worksheets detected</summary>
-                                <dl>
-                                  @for (tab of worksheetPreview.worksheets; track tab.name) {
-                                    <div>
-                                      <dt>{{ tab.name }}</dt>
-                                      <dd>{{ tab.category }} · {{ tab.itemCount }} {{ tab.itemCount === 1 ? 'item' : 'items' }}</dd>
-                                    </div>
-                                  }
-                                </dl>
-                              </details>
-                            } @else {
-                              <p>{{ validation.message }}</p>
-                            }
+                            <strong>{{ !validation.isAccepted ? 'Validation failed' : validation.warnings?.length ? 'Validated with warnings' : 'File validated' }}</strong>
+                            <p>{{ validation.message }}</p>
                             @if (validation.warnings?.length) {
                               <ul aria-label="Import warnings">
                                 @for (warning of validation.warnings; track warning) {
@@ -231,14 +99,14 @@
                   </div>
                 }
                 <div class="button-container">
-                  <app-button [label]="'Validate'" (click)="$event.preventDefault(); validateInput()"
+                  <app-button [label]="'Validate'" (click)="validateInput()"
                     [color]="'blue'"
                     [size]="'long'"
-                    [disabled]="saving || checkingFiles"
+                    [disabled]="saving"
                   ></app-button>
-                  <app-button [label]="uploadActionLabel" (click)="$event.preventDefault(); submitForm()"
+                  <app-button [label]="'Upload'" (click)="submitForm()"
                   [color]="'gray'"
-                  [disabled]="isDisabledUpload || saving || checkingFiles"
+                  [disabled]="isDisabledUpload || saving"
                   [size]="'long'"
                 ></app-button>
                 <app-button [label]="'Cancel'" (click)="closeUploadModal()"
@@ -250,8 +118,6 @@
                 </div>
                 
             </form>
-            }
-            }
 
           </div>
           

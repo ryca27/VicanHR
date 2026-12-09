@@ -2,14 +2,23 @@
 export const fileTypeList = [
     {'value':'attendance', 'label':'Attendance'},
     {'value':'attendance_adjustment', 'label':'Attendance Adjustment'},
+    {'value':'expenses', 'label':'Expense'},
+    {'value':'allowance', 'label':'Allowance'}
 ]
 
-export const payrollFileTypeList = [
-    ...fileTypeList,
-    { value: 'expenses', label: 'Expense' },
-    { value: 'allowances', label: 'Allowance' },
-];
-export const fileTypeLabel = 'Document type';
+export const expenseTypeList =[
+    {'value':'training', 'label':'Training'},
+    {'value':'equipment', 'label':'Equipment'},
+]
+
+export const allowanceTypeList = [
+    {'value':'allowance', 'label':'Allowance'},
+    {'value':'uniformAllowance', 'label':'Uniform Allowance'},
+]
+
+export const fileTypeLabel: string = 'File Type';
+export const expenseTypeLabel: string = 'Expense Type';
+export const allowanceTypeLabel: string = 'Allowance Type';
 
 export const monthMap: Record<string,number> = {
     january: 0, jan: 0,

@@ -14,7 +14,7 @@ import type {
   DeductionItem
 } from './payslip.model';
 
-type DeductionKey = keyof NonNullable<Payslip['deduction']>;
+type DeductionKey = keyof Payslip['deduction'];
 
 type DisplayIncome = {
   key: string;
@@ -22,7 +22,7 @@ type DisplayIncome = {
 };
 
 type DisplayDeduction = {
-  key: string;
+  key: DeductionKey;
   value: DeductionItem;
 };
 
@@ -95,12 +95,7 @@ export class PayslipComponent {
 
   // INCOME ITEMS
   get incomeItems(): DisplayIncome[] {
-    if (this.payslip.itemized) {
-      return this.payslip.itemized.earnings.map(({ label, amount }) => ({
-        key: label, value: { label, pay: amount },
-      }));
-    }
-    const earning = (this.payslip.earning ?? {}) as unknown as
+    const earning = this.payslip.earning as unknown as
       Record<string, IncomeItem | undefined>;
 
     return incomeDefinitions.map(({ key, label }) => ({
@@ -116,35 +111,27 @@ export class PayslipComponent {
 
   // DEDUCTION ITEMS
   get deductionItems(): DisplayDeduction[] {
-    if (this.payslip.itemized) {
-      return this.payslip.itemized.deductions.map(({ label, amount }) => ({
-        key: label, value: { label, amount },
-      }));
-    }
     return deductionDefinitions.map(({ key, label }) => ({
       key,
       value: {
         label,
-        amount: this.payslip.deduction?.[key]?.amount ?? 0
+        amount: this.payslip.deduction[key]?.amount ?? 0
       }
     }));
   }
 
   // LEFT COLUMN - FIRST 11 DEDUCTIONS
   get leftDeductions(): DisplayDeduction[] {
-    const midpoint = this.payslip.itemized ? Math.ceil(this.deductionItems.length / 2) : 11;
-    return this.deductionItems.slice(0, midpoint);
+    return this.deductionItems.slice(0, 11);
   }
 
   // RIGHT COLUMN - REMAINING 10 DEDUCTIONS
   get rightDeductions(): DisplayDeduction[] {
-    const midpoint = this.payslip.itemized ? Math.ceil(this.deductionItems.length / 2) : 11;
-    return this.deductionItems.slice(midpoint);
+    return this.deductionItems.slice(11);
   }
 
   // GROSS PAY
   get grossPay(): number {
-    if (this.payslip.itemized) return this.payslip.grossPay;
     return this.roundMoney(
       this.incomeItems.reduce(
         (sum, item) => sum + (item.value.pay ?? 0),
@@ -155,8 +142,7 @@ export class PayslipComponent {
 
   // TOTAL EMPLOYEE DEDUCTIONS
   get totalDeductions(): number {
-    if (this.payslip.itemized) return this.payslip.totalDeductions;
-    const employerOnly: string[] = [
+    const employerOnly: DeductionKey[] = [
       'sSSEyer',
       'philHealthEyer'
     ];
@@ -173,7 +159,6 @@ export class PayslipComponent {
 
   // NET PAY
   get netPay(): number {
-    if (this.payslip.itemized) return this.payslip.netPay;
     return this.roundMoney(
       this.grossPay - this.totalDeductions
     );
