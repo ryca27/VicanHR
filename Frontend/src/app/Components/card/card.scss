@@ -6,7 +6,7 @@
 .card-wrapper {
     --accent: #3778b5;
     display: grid;
-    align-content: start;
+    align-content: space-between;
     gap: 12px;
     box-sizing: border-box;
     min-height: 104px;
@@ -24,21 +24,11 @@
 .yellow { --accent: #b58930; }
 .red    { --accent: #b36167; }
 
-p { margin: 0; }
-.card-label { color: #536377; font-size: .875rem; font-weight: 600; }
-.card-value {
-    font-weight: 700;
-    overflow-wrap: anywhere;
+h4, h2 { margin: 0; }
+h4 { color: #536377; font-size: .875rem; font-weight: 600; }
+h2 {
     color: #1e3045;
     font-size: clamp(1.5rem, 2.2vw, 2rem);
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
-}
-
-
-.card-note {
-    margin-top: .45rem;
-    color: #536377;
-    font-size: .8125rem;
-    line-height: 1.4;
 }

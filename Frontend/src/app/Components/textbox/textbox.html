@@ -3,11 +3,11 @@
 
 <input
   type="text"
-  [attr.aria-label]="label"
-  [value]="displayValue ?? value"
+  id="textbox" 
+  [value]="value"
   [placeholder]="placeholder"
   class="floating-input" 
-  [disabled]="isDisabled || disabled"
+  [disabled]="isDisabled"
   (input)="onInput($event)"
   (blur)="onBlur()"
 />

@@ -1,27 +1,42 @@
-import type { Routes } from '@angular/router';
-import { Home } from './Home/home';
-
-const loadPayrollRecords = () => import('./Features/payroll/payroll-records/payroll-records').then(module => module.PayrollRecords);
-const loadSavedAttendance = () => import('./Features/payroll/saved-attendance/saved-attendance').then(module => module.SavedAttendance);
-const loadPayroll = () => import('./Features/payroll/payroll').then(module => module.Payroll);
-const loadPayrollCutoff = () => import('./Features/payroll/payroll-cutoff/payroll-cutoff').then(module => module.PayrollCutoff);
-const loadLogin = () => import('./Login/login').then(module => module.LoginComponent);
+import { PayrollRecords } from './Features/payroll/payroll-records/payroll-records';
+import { SavedAttendance } from './Features/payroll/saved-attendance/saved-attendance';
+import { Routes } from '@angular/router';
+import { Home} from './Home/home';
+import {Payroll} from './Features/payroll/payroll'
+import {PayrollCutoff} from './Features/payroll/payroll-cutoff/payroll-cutoff'
+import {LoginComponent} from './Login/login'
+import { RenderMode, ServerRoute } from '@angular/ssr';
+import { App } from './app'
+import { roleGuard } from './Login/authentication/role.guard';
 
 export const routes: Routes = [
-    { path: 'expay', loadComponent: loadPayrollRecords, data: { section: 'expenseOverview' } },
-    { path: 'expay/employee', loadComponent: loadPayrollRecords, data: { section: 'expenseEmployee' } },
-    { path: 'payroll/loans', loadComponent: loadPayrollRecords, data: { section: 'expenseOverview' } },
-    { path: 'payroll/thirteenth-month', loadComponent: loadPayrollRecords, data: { section: 'thirteenth' } },
-    { path: 'payroll/testing', loadComponent: loadPayroll, data: { testing: true } },
-    { path: 'payroll/testing/drafts/:id', loadComponent: loadPayrollRecords, data: { section: 'draft', testing: true } },
-    { path: 'payroll/testing/expenses', loadComponent: loadPayrollRecords, data: { section: 'expenseEmployee', testing: true } },
-    { path: 'payroll/testing/thirteenth-month', loadComponent: loadPayrollRecords, data: { section: 'thirteenth', testing: true } },
-    { path: 'payroll/drafts', loadComponent: loadPayrollRecords, data: { section: 'drafts' } },
-    { path: 'payroll/drafts/:id', loadComponent: loadPayrollRecords, data: { section: 'draft' } },
-    { path: 'attendance/:id', loadComponent: loadSavedAttendance },
-    { path: '', component: Home },
-    { path: 'payroll', loadComponent: loadPayroll, data: { roles: ['admin', 'hr'] } },
-    { path: 'cutoff/period/:period', loadComponent: loadPayrollCutoff },
-    { path: 'cutoff/:id', loadComponent: loadPayrollCutoff },
-    { path: 'login', loadComponent: loadLogin },
+    { path: 'expay', component: PayrollRecords, data: { section: 'expenseOverview' } },
+    { path: 'expay/employee', component: PayrollRecords, data: { section: 'expenseEmployee' } },
+    { path: 'payroll/loans', component: PayrollRecords, data: { section: 'expenseOverview' } },
+    { path: 'payroll/thirteenth-month', component: PayrollRecords, data: { section: 'thirteenth' } },
+    { path: 'payroll/drafts', component: PayrollRecords, data: { section: 'drafts' } },
+    { path: 'payroll/drafts/:id', component: PayrollRecords, data: { section: 'draft' } },
+    { path: 'attendance/:id', component: SavedAttendance },
+
+
+    {
+        path: '',
+        component: Home
+    },
+    {
+        path:'payroll',
+        component: Payroll,
+        // canActivate: [roleGuard],
+        data: {
+            roles:['admin','hr']
+        }
+    },
+    {
+        path:'cutoff/:id',
+        component: PayrollCutoff,
+    },
+    {
+        path: 'login',
+        component: LoginComponent
+      },
 ];

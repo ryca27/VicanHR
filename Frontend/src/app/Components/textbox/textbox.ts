@@ -22,7 +22,6 @@ export class TextboxComponent implements ControlValueAccessor {
 
   @Input() label = '';
   @Input() placeholder = '';
-  @Input() displayValue?: string;
   @Input() isRequired: boolean = false;
   @Input() isDisabled: boolean = false;
 

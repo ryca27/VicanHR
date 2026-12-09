@@ -1,4 +1,4 @@
-import { Component, Input, inject, OnChanges, DestroyRef, Output, EventEmitter, SimpleChange, SimpleChanges } from '@angular/core';
+import { Component, Input, OnInit, inject, OnChanges, DestroyRef, Output, EventEmitter, SimpleChange, SimpleChanges } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Params, RouterLink } from '@angular/router';
 import { actionList, CheckBoxOutputInterface } from './table-constants'
@@ -13,13 +13,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 })
 
 
-export class TableComponent implements OnChanges {
+export class TableComponent implements OnInit, OnChanges {
   @Input() columnsInput: String[] = []
   @Input() rowsInput: any[] = [];
   @Input() includeCheckBox: boolean = false;
   @Input() rowsIdInput: Array<string> = [];
   @Input() includeStatus: boolean = false;
-  @Input() firstCellLinks?: Readonly<Partial<Record<string, { path: string | string[]; queryParams?: Params }>>>;
+  @Input() firstCellLinks?: Readonly<Partial<Record<string, { path: string; queryParams?: Params }>>>;
   @Input() actionRowsInput: Array<Array<{value: number, isDisabled:boolean}>> = [];
   @Output() checkBoxOutput: EventEmitter<Array<string>> = new EventEmitter<Array<string>>();
   @Output() actionOutput: EventEmitter<{actionNumber: number, id: string}> = new EventEmitter<{actionNumber: number, id: string}>();
@@ -34,7 +34,7 @@ export class TableComponent implements OnChanges {
   idRows: Array<string> = [];
   tableRows: Array<Array<string| number| boolean>>= [];
   tableRowsDisplay: Array<Array<string| number| boolean>>= [];
-  tableFormGroup: FormGroup = this.fb.group({ allCheck: false, tableFormArray: this.fb.array<FormGroup>([]) });
+  tableFormGroup!: FormGroup;
   checkAll: boolean = false;
   
 
@@ -43,6 +43,10 @@ export class TableComponent implements OnChanges {
   currentPage: number = 1;
   pageArray: number[] = [];
 
+
+  ngOnInit() {
+    // if (!this.tableFormGroup) this.ngOnChanges();
+  }
 
   ngOnChanges(): void {
     this.getTableRows();
@@ -248,12 +252,8 @@ export class TableComponent implements OnChanges {
     this.allCheck?.setValue(false, { emitEvent: false });
   }
 
-  onClickRowAction(rowIndex: number, actionIndex: number): void {
-    const action = this.actionRowsInput[rowIndex]?.[actionIndex];
-    const id = this.rowsIdInput[rowIndex];
-    if (action && !action.isDisabled && id !== undefined) {
-      this.actionOutput.emit({ actionNumber: action.value, id });
-    }
+  onClickAction(value: number, id: string): void {
+    this.actionOutput.emit({actionNumber: value, id: id});
   }
 
   onClickActionWord(id: string): void{

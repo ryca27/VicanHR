@@ -56,28 +56,3 @@ export interface payrolCutoffDeduction{
     sogcc1creditcoop?: number | null;
     sogcc2creditcoop?: number | null;
 }
-
-export interface PayrollRowDetails extends Omit<PayrollCutoffEmployee,
-    'incomeSource' | 'grossPay' | 'totalDeductions' | 'netPay'> {
-    incomeSource: Omit<payrollCutoffIncome, 'regularHours' | 'regularPay'> & {
-        regularHours: number | null;
-        regularPay: number | null;
-        btrHours?: number | null;
-        legalHolidayHours?: number | null;
-        specialHolidayHours?: number | null;
-    };
-    grossPay: number | null;
-    totalDeductions: number | null;
-    netPay: number | null;
-}
-
-
-export interface PayrollDetailSection {
-    title: string;
-    fields: {
-        label: string;
-        value: number | null;
-        editLine?: { group?: 'earnings' | 'deductions'; label: string; allowNew?: boolean };
-    }[];
-    format?: 'decimal' | 'currency';
-}
