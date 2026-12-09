@@ -1,12 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { afterNextRender, Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { demoLedgerEmployee } from '../payroll-cutoff/payroll-cutoff-constants';
-
-import { DraftAmountOverride, type DraftEmployeeRow, type DraftPayrollItem } from './draft-amount-override';
 
 interface LoanPayment {
   paymentId: number;
@@ -83,19 +81,25 @@ interface DraftDetail {
   draftId: number;
   period: string;
   isFinalized: boolean;
-  isTest: boolean;
   finalizedAt?: string;
-  payrollLayout?: string;
-  warnings?: string[];
-  unmatchedSourceItems?: (DraftPayrollItem & { employeeId: string })[];
   payrollPeriodDates?: { start: string; end: string };
-  employees: DraftEmployeeRow[];
+  employees: {
+    registerRow: number;
+    employeeName: string;
+    employeeId?: string;
+    detachment?: string;
+    grossPay: string;
+    totalDeductions: string;
+    netPay: string;
+    allocatedExpenses?: Record<string, string>;
+    issues: { code: string; reason: string; action: string }[];
+  }[];
 }
 
 type Section = 'expenseOverview' | 'expenseEmployee' | 'thirteenth' | 'drafts' | 'draft';
 
 @Component({
-  imports: [DraftAmountOverride, CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, RouterLink, RouterLinkActive],
   templateUrl: './payroll-records.html',
   styleUrl: './payroll-records.scss',
 })
@@ -107,7 +111,6 @@ export class PayrollRecords {
 
   readonly demoLedgerEmployeeId = demoLedgerEmployee.id;
   readonly currentYear = new Date().getFullYear();
-  readonly testing = signal(this.route.snapshot.data['testing'] === true);
   readonly section = signal<Section>(this.route.snapshot.data['section']);
   readonly employeeId = new FormControl('', { nonNullable: true });
   readonly employeeName = new FormControl('', { nonNullable: true });
@@ -120,13 +123,6 @@ export class PayrollRecords {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly needsSignIn = signal(false);
-  readonly overrideStatus = signal('');
-  readonly focusRegisterRow = signal<number | null>(null);
-  readonly displayedDraftRows = computed(() => {
-    const rows = this.draft()?.employees ?? [];
-    const focus = this.focusRegisterRow();
-    return focus === null ? rows : rows.filter(row => row.registerRow === focus);
-  });
 
   constructor() {
     afterNextRender(() => {
@@ -166,14 +162,10 @@ export class PayrollRecords {
     this.applyFilters();
   }
 
-  applyUpdatedDraftRow(draftId: number, employee: DraftEmployeeRow): void {
-    const draft = this.draft();
-    if (draft?.draftId !== draftId || this.section() !== 'draft') return;
-    this.draft.set({
-      ...draft,
-      employees: draft.employees.map(row => row.registerRow === employee.registerRow ? employee : row),
-    });
-    this.overrideStatus.set('Override saved. Employee payroll totals recalculated.');
+  loanDeductions(expenses?: Record<string, string>): [string, string][] {
+    return Object.entries(expenses ?? {}).flatMap(([key, value]) =>
+      key.startsWith('loan:') ? [[key.slice(5), value]] : []
+    );
   }
 
   private validYear(year: number | null): year is number {
@@ -191,15 +183,10 @@ export class PayrollRecords {
     const page = snapshot.queryParamMap.get('page') ?? '1';
     const year = Number(snapshot.queryParamMap.get('year') ?? this.currentYear);
     this.section.set(section);
-    const registerRow = Number(snapshot.queryParamMap.get('registerRow'));
-    this.focusRegisterRow.set(Number.isSafeInteger(registerRow) && registerRow > 0 ? registerRow : null);
-    const testing = snapshot.data['testing'] === true;
-    this.testing.set(testing);
     this.employeeId.setValue(employeeId);
     this.employeeName.setValue(employeeName);
     this.year.setValue(year);
     this.error.set('');
-    this.overrideStatus.set('');
     this.needsSignIn.set(false);
 
     if (section === 'thirteenth' && !this.validYear(year)) {
@@ -208,13 +195,13 @@ export class PayrollRecords {
       return;
     }
     this.loading.set(true);
-    const employeeQuery = new URLSearchParams({ employeeId, ...(testing ? { scope: 'testing' } : {}) });
+    const employeeQuery = new URLSearchParams({ employeeId });
     const paths: Record<Section, string> = {
       expenseOverview: `/api/payroll/expense-employees/?${new URLSearchParams({ employeeId, employeeName, page })}`,
       expenseEmployee: `/api/payroll/expense-employees/detail/?${employeeQuery}`,
       thirteenth: `/api/payroll/thirteenth-month/${year}/?${employeeQuery}`,
       drafts: '/api/payroll/drafts/',
-      draft: `/api/payroll/drafts/${encodeURIComponent(snapshot.paramMap.get('id') ?? '')}/${this.focusRegisterRow() ? '?registerRow=' + this.focusRegisterRow() : ''}`,
+      draft: `/api/payroll/drafts/${encodeURIComponent(snapshot.paramMap.get('id') ?? '')}/`,
     };
     try {
       const response = await fetch(paths[section], { signal: request.signal });
@@ -231,14 +218,7 @@ export class PayrollRecords {
         case 'expenseEmployee': this.expenseDetail.set(data); break;
         case 'thirteenth': this.report.set(data); break;
         case 'drafts': this.drafts.set(data); break;
-        case 'draft':
-          if (data.isTest !== testing) {
-            void this.router.navigate([data.isTest ? '/payroll/testing/drafts' : '/payroll/drafts', data.draftId],
-              { replaceUrl: true });
-            return;
-          }
-          this.draft.set(data);
-          break;
+        case 'draft': this.draft.set(data); break;
       }
     } catch (error) {
       if (!request.signal.aborted) this.error.set(error instanceof Error ? error.message : 'Could not load payroll records.');

@@ -8,16 +8,13 @@
     aria-labelledby="modal-title"
     (click)="$event.stopPropagation()"
   >
-    <div [formGroup]="editPayrollFormGroup">
+    <form [formGroup]="editPayrollFormGroup">
 
       <!-- ====================================== -->
       <!-- HEADER -->
       <!-- ====================================== -->
       <div class="modal-header">
-        <h2 id="modal-title">{{ readOnlyReason && !draftRegisterRows.length ? 'Payroll Details' : 'Edit Payroll' }}</h2>
-
-
-
+        <h2 id="modal-title">Edit Payroll</h2>
       </div>
 
       <!-- ====================================== -->
@@ -26,7 +23,7 @@
       <div class="modal-body">
 
         <!-- TABS -->
-        <div class="tab-container" [attr.inert]="correctionSaving() ? '' : null">
+        <div class="tab-container">
           <app-table-tab
             [tabNames]="tabNames"
             (activeTabOutput)="activeTabOutputListener($event)"
@@ -36,9 +33,6 @@
         <!-- ====================================== -->
         <!-- EMPLOYEE DETAILS -->
         <!-- ====================================== -->
-        @if (readOnlyReason && (!saveHours && (activeTab === 'Income' || !draftRegisterRows.length))) {
-          <p class="payroll-edit-hint">{{ readOnlyReason }}</p>
-        }
         <div class="row-container">
           <div class="left column">
             <app-textbox
@@ -69,7 +63,7 @@
                 <app-textbox
                   label="Regular Hours"
                   formControlName="regularHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -100,7 +94,7 @@
                 <app-textbox
                   label="Overtime Hours"
                   formControlName="oTHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -131,7 +125,7 @@
                 <app-textbox
                   label="Legal Holiday OT Hours"
                   formControlName="lHOTHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -162,7 +156,7 @@
                 <app-textbox
                   label="Special Holiday OT Hours"
                   formControlName="sHOTHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -193,7 +187,7 @@
                 <app-textbox
                   label="Night Differential Hours"
                   formControlName="nDHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -224,7 +218,7 @@
                 <app-textbox
                   label="Work on Dayoff Hours"
                   formControlName="wDOHours"
-                  [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -249,27 +243,13 @@
               </div>
             </div>
 
-            @if (details) {
-              <div class="additional-hours">
-                @for (field of additionalHours; track field.key) {
-                  <app-textbox
-                    [label]="field.label"
-                    [formControlName]="field.key"
-                    [isDisabled]="(!!readOnlyReason && !saveHours) || saving()"
-                  ></app-textbox>
-                  @if (editPayrollFormGroup.get(['incomeSource', field.key])?.invalid) {
-                    <small class="field-error" role="alert">Please enter a valid number.</small>
-                  }
-                }
-              </div>
-            } @else {
             <!-- ALLOWANCE -->
             <div class="row-container">
               <div class="left column">
                 <app-textbox
                   label="Allowance"
                   formControlName="allowance"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -300,7 +280,7 @@
                 <app-textbox
                   label="CB Refund"
                   formControlName="cBRefund"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -317,14 +297,13 @@
               </div>
             </div>
 
-            }
           </div>
         }
 
         <!-- ====================================== -->
         <!-- EXPENSES TAB -->
         <!-- ====================================== -->
-        @if (activeTab === 'Expenses' && !details) {
+        @if (activeTab == 'Expenses') {
           <div formGroupName="deductionSource">
 
             <!-- SSS CONTRIBUTIONS -->
@@ -333,7 +312,7 @@
                 <app-textbox
                   label="SSS EYEE"
                   formControlName="sSSEyee"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -353,7 +332,7 @@
                 <app-textbox
                   label="SSS EYER"
                   formControlName="sSSEyer"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -376,7 +355,7 @@
                 <app-textbox
                   label="PhilHealth EYEE"
                   formControlName="philHealthEyee"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -396,7 +375,7 @@
                 <app-textbox
                   label="PhilHealth EYER"
                   formControlName="philHealthEyer"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -419,7 +398,7 @@
                 <app-textbox
                   label="SSS Loan Salary"
                   formControlName="sSSLoanSalary"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -439,7 +418,7 @@
                 <app-textbox
                   label="SSS Loan Calamity"
                   formControlName="sSSLoanCalamity"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -462,7 +441,7 @@
                 <app-textbox
                   label="Cash Bond"
                   formControlName="cashBond"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -482,7 +461,7 @@
                 <app-textbox
                   label="Benlife Insurance"
                   formControlName="benlifeInsurance"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -505,7 +484,7 @@
                 <app-textbox
                   label="Group Insurance"
                   formControlName="groupInsurance"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -525,7 +504,7 @@
                 <app-textbox
                   label="Uniform Paraphernalia"
                   formControlName="uniformParaphernalia"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -548,7 +527,7 @@
                 <app-textbox
                   label="Paraphernalia"
                   formControlName="paraphernalia"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -568,7 +547,7 @@
                 <app-textbox
                   label="Pag-IBIG Contribution"
                   formControlName="pagibigContribution"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -591,7 +570,7 @@
                 <app-textbox
                   label="Additional PHIC Contribution"
                   formControlName="additionalPhicContribution"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -611,7 +590,7 @@
                 <app-textbox
                   label="Additional SSS Contribution"
                   formControlName="additionalSSSContribution"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -634,7 +613,7 @@
                 <app-textbox
                   label="SSS Condonation"
                   formControlName="sSSCondonation"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -654,7 +633,7 @@
                 <app-textbox
                   label="Family Support"
                   formControlName="familySupport"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -677,7 +656,7 @@
                 <app-textbox
                   label="Training School"
                   formControlName="trainingSchool"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -697,7 +676,7 @@
                 <app-textbox
                   label="License"
                   formControlName="license"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -720,7 +699,7 @@
                 <app-textbox
                   label="SOGCC-1 Credit Coop"
                   formControlName="sogcc1creditcoop"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -740,7 +719,7 @@
                 <app-textbox
                   label="SOGCC-2 Credit Coop"
                   formControlName="sogcc2creditcoop"
-                  [isDisabled]="!!readOnlyReason || !!saveHours"
+                  [isDisabled]="false"
                 ></app-textbox>
 
                 @if (
@@ -760,109 +739,32 @@
           </div>
         }
 
-        @if (activeTab === 'Corrections' && draftId) {
-          @if (loadingCorrections()) {
-            <p role="status">Loading editable payroll amounts…</p>
-          } @else if (correctionError(); as message) {
-            <p class="row-update-error" role="alert">{{ message }}</p>
-            <app-button label="Retry" color="gray" size="medium" (click)="loadCorrections()" />
-          } @else {
-            @for (row of draftRows(); track row.registerRow) {
-              @if (draftRows().length > 1) { <h3>Register row {{ row.registerRow }}</h3> }
-              <app-draft-amount-override
-                [draftId]="draftId"
-                [registerRow]="row.registerRow"
-                [choices]="row.overrideChoices ?? []"
-                [history]="row.amountOverrides ?? []"
-                [expanded]="true"
-                [additionalLine]="selectedOverride?.registerRow === row.registerRow && selectedOverride?.choice?.addLine
-                  ? selectedOverride?.choice : undefined"
-                [blocked]="correctionSaving()"
-                [initialKey]="selectedOverride?.registerRow === row.registerRow ? selectedOverride?.choice?.key : hasMissingSss(row) ? 'SSS contribution' : undefined"
-                [initialGroup]="selectedOverride?.registerRow === row.registerRow ? selectedOverride?.choice?.group ?? 'deductions' : 'deductions'"
-                (savingChange)="correctionSaving.set($event)"
-                (saved)="amountSaved.emit()"
-              />
-              @if (row.attendanceCorrections?.length) {
-                <details>
-                  <summary>Attendance correction history</summary>
-                  <ul>
-                    @for (change of row.attendanceCorrections; track $index) {
-                      <li>{{ change.note }} <small>{{ change.username }} · {{ change.recordedAt | date:'medium' }}</small></li>
-                    }
-                  </ul>
-                </details>
-              }
-            } @empty {
-              <p>No editable amounts were found for this employee.</p>
-            }
-          }
-        }
-        @for (section of details?.[activeTab] ?? []; track section.title) {
-          <section class="payroll-detail-section">
-            <h3>{{ section.title }}</h3>
-            @if (section.fields.length) {
-              <div class="payroll-field-grid">
-                @for (field of section.fields; track $index) {
-                  @let selection = field.editLine ? findOverride(field.editLine) : undefined;
-                  @let amount = selection?.choice?.amount != null && selection?.choice?.key === field.editLine?.label
-                    ? selection?.choice?.amount : field.value;
-                  <div class="payroll-field">
-                    <app-textbox class="payroll-amount" [label]="field.label" [isDisabled]="true"
-                      [displayValue]="amount == null ? '—' : (section.format === 'decimal'
-                        ? (amount | number:'1.0-2') ?? '—'
-                        : (amount | currency:'PHP':'₱':'1.2-2') ?? '—')" />
-                    @if (selection) {
-                        <button class="payroll-field-edit" type="button"
-                          [attr.aria-label]="'Edit ' + field.label"
-                          [title]="'Edit ' + field.label"
-                          (click)="editAmount(selection)">
-                          <img src="assets/edit-icon.png" alt="">
-                        </button>
-                    }
-                  </div>
-                }
-              </div>
-            } @else {
-              <p>No {{ section.title.toLowerCase() }} recorded for this employee.</p>
-            }
-          </section>
-        }
       </div>
 
       <!-- ====================================== -->
       <!-- FOOTER -->
       <!-- ====================================== -->
       <div class="modal-footer">
-        @if (saveError(); as message) {
-          <p class="row-update-error" role="alert">{{ message }}</p>
-        }
         <div class="button-container">
-          @if (saveHours && activeTab === 'Income' && draftId) {
-            <label class="attendance-note">
-              Reason for changing attendance
-              <textarea [formControl]="hourNote" maxlength="1000" rows="2"></textarea>
-            </label>
-          }
-          @if ((saveHours && activeTab === 'Income') || (!readOnlyReason && !details)) {
-            <div>
-              <app-button
-                [label]="saving() ? 'Updating…' : 'Update'"
-                color="blue"
-                size="medium"
-                [disabled]="saving() || editPayrollFormGroup.invalid || hourNote.invalid || (!!draftId && !hourNote.value.trim())"
-                (click)="submitForm()"
-              ></app-button>
-            </div>
-          }
+
+          <!-- UPDATE BUTTON -->
+          <div>
+            <app-button
+              label="Update"
+              color="blue"
+              size="medium"
+              [disabled]="saving || editPayrollFormGroup.invalid"
+              (click)="submitForm()"
+            ></app-button>
+          </div>
 
           <!-- CANCEL BUTTON -->
           <div>
             <app-button
-              [label]="readOnlyReason ? 'Close' : 'Cancel'"
+              label="Cancel"
               color="gray"
               size="medium"
-              [disabled]="saving() || correctionSaving()"
+              [disabled]="false"
               (click)="closeEditPayrollModal()"
             ></app-button>
           </div>
@@ -870,6 +772,6 @@
         </div>
       </div>
 
-    </div>
+    </form>
   </section>
 </div>

@@ -1,6 +1,5 @@
 <div class="table-tab-wrapper">
     @for(tab of tabNames; track $index){
-        <button type="button" class="tab" [ngClass]="tab.isActive ? 'active' : ''"
-          [attr.aria-pressed]="tab.isActive" (click)="changeTab(tab.name)">{{ tab.name }}</button>
+        <span class="tab" [ngClass]="tab.isActive? 'active' : ''" (click)="changeTab(tab.name)">{{tab.name}}</span>
     }
 </div>

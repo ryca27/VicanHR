@@ -36,48 +36,7 @@ export interface AttendanceUpload {
     'wdoHours' | 'btrHours' | 'legalHolidayHours' | 'legalHolidayOtHours' |
     'specialHolidayHours' | 'specialHolidayOtHours';
 
-  export type CutoffPayrollStatus = 'ready' | 'for_approval' | 'needs_attention';
-
-  export interface EmployeePayrollPosting {
-    draftId: number;
-    employeeId: string;
-    postingId?: number;
-    blocker?: string;
-  }
-
   export interface AttendanceRecord {
-    payrollStatus?: CutoffPayrollStatus;
-    calculatedPay?: {
-        grossPay: string | null;
-        totalDeductions: string | null;
-        netPay: string | null;
-        knownDeductions?: string | null;
-        sss?: string | null;
-        sssEmployerShare?: string | null;
-        philhealth?: string | null;
-        pagibig?: string | null;
-        withholdingTax?: string | null;
-        finalizedPayslip?: {
-            employeeId: string;
-            employeeName: string;
-            detachment: string;
-            periodStart: string;
-            periodEnd: string;
-            payDate: string;
-            earnings: { label: string; amount: string }[];
-            deductions: { label: string; amount: string }[];
-        };
-        unavailableSssRegisterRows?: number[];
-        draftRegisterRows?: number[];
-        attendanceNeedsRecalculation?: string;
-        overrideAmounts?: Record<string, string | null>;
-        employeePosting?: EmployeePayrollPosting;
-        staffRegister?: {
-            regularDays: string | null;
-            earnings: Record<string, string | null>;
-            deductions: Record<string, string | null>;
-        };
-    };
     employeeNo?: string | null;
     employeeName: string;
     detachment?: string | null;
@@ -124,21 +83,7 @@ export interface AttendanceAdjustmentSource {
   filename: string;
 }
 
-export interface CutoffCalculationSummary {
-  draftId: number;
-  period: string;
-  dtrPeriod: string | null;
-  isFinalized: boolean;
-  unmatchedRegisterRows: number;
-  employeesWithUnavailableNetPay: number;
-  hasPayrollPeriodDates?: boolean;
-  hasEmployeePostings?: boolean;
-  payrollLayout?: string | null;
-  hasNegativeNetPay?: boolean;
-}
-
 export interface AttendancePost {
-    calculatedPayroll?: CutoffCalculationSummary;
   adjustments?: AttendanceAdjustmentSource[];
   period: string;
   detachment: string;
