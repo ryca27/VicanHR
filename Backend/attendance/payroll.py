@@ -36,7 +36,8 @@ def money(value):
 
 def reconciliation_differences(employee):
     return {
-        field: money(amount(employee[field]) - amount(employee["registerAmounts"][field]))
+        field: (money(amount(employee[field]) - amount(employee["registerAmounts"][field]))
+                if employee[field] is not None and employee["registerAmounts"][field] is not None else None)
         for field in RECONCILIATION_FIELDS
     }
 
@@ -44,10 +45,12 @@ def reconciliation_differences(employee):
 def reconciliation_summary(employees):
     calculated = {field: Decimal("0.00") for field in RECONCILIATION_FIELDS}
     register = calculated.copy()
+    incomplete = {field: 0 for field in RECONCILIATION_FIELDS}
     rows_with_differences = 0
     unmatched_deductions = 0
     for employee in employees:
         for field in RECONCILIATION_FIELDS:
+            incomplete[field] += employee["differences"][field] is None
             calculated[field] += amount(employee[field])
             register[field] += amount(employee["registerAmounts"][field])
         rows_with_differences += any(
@@ -55,13 +58,18 @@ def reconciliation_summary(employees):
         )
         unmatched_deductions += not employee["deductionsMatched"]
 
+    if any(incomplete.values()):
+        comparison = {"rowsWithoutComparableAmounts": incomplete}
+    else:
+        comparison = {}
     return {
+        **comparison,
         "employeeCount": len(employees),
         "rowsWithDifferences": rows_with_differences,
         "rowsWithoutDeductionMatch": unmatched_deductions,
-        "calculatedTotals": {field: money(total) for field, total in calculated.items()},
-        "registerTotals": {field: money(total) for field, total in register.items()},
-        "totalDifferences": {field: money(calculated[field] - register[field])
+        "calculatedTotals": {field: money(total) if not incomplete[field] else None for field, total in calculated.items()},
+        "registerTotals": {field: money(total) if not incomplete[field] else None for field, total in register.items()},
+        "totalDifferences": {field: money(calculated[field] - register[field]) if not incomplete[field] else None
                              for field in RECONCILIATION_FIELDS},
     }
 
@@ -69,6 +77,15 @@ def reconciliation_summary(employees):
 def deductions_by_name(workbook):
     result = {}
     sheets = {normalized(sheet.title): sheet for sheet in workbook.worksheets}
+    if "SSS LOAN" not in sheets and {"SSS SALARY LOAN", "SSS CALAMITY LOAN"} <= sheets.keys():
+        raise ValueError(
+            "The deductions workbook uses the staff layout. For staff payroll, select Staff payroll "
+            "and upload the STAFF PAYROLL register with its DTR, allowances and employee profiles. "
+            "For SMCO payroll, upload the matching deductions workbook with an SSS LOAN worksheet."
+        )
+    unexpected_tabs = sheets.keys() - DEDUCTION_TABS.keys()
+    if unexpected_tabs:
+        raise ValueError(f"Unexpected SMCO deduction worksheets: {', '.join(sorted(unexpected_tabs))}.")
     for tab, mapping in DEDUCTION_TABS.items():
         if tab not in sheets:
             raise ValueError(f"Missing deduction worksheet: {tab}.")
@@ -92,16 +109,16 @@ def deductions_by_name(workbook):
 
 def calculate_register(register, deduction_book, statutory=None, detachments=None, loan_plan=None):
     sheet = register.active
-    by_name = deductions_by_name(deduction_book)
     rows = iter(sheet.values)
     header = [next(rows, ()) for _ in range(7)]
     if len(header[5]) < 58 or normalized(header[5][2]) != "EMPLOYEE NAME" or normalized(header[5][57]) != "PAY":
-        raise ValueError("Expected the SMCO payroll register layout.")
+        raise ValueError("The payroll register layout was not recognized. Select the original staff or SMCO payroll register.")
     period = next((str(value).strip() for value in header[2]
                    if value and "PAYROLL PERIOD" not in normalized(value)), "")
     if not period:
         raise ValueError("Missing payroll period.")
 
+    by_name = deductions_by_name(deduction_book)
     profiles = {profile["registerRow"]: profile for profile in statutory["employees"]} if statutory else {}
     assignments = {row["registerRow"]: row for row in detachments["rows"]} if detachments else {}
     rows_by_employee = {}
@@ -140,6 +157,7 @@ def calculate_register(register, deduction_book, statutory=None, detachments=Non
         entry = {
             "employeeName": str(row[2]).strip(),
             "registerRow": row_number,
+            "registerRegularHours": str(value("E")),
             "deductionsMatched": overrides is not None,
             "earnings": earnings,
             "deductions": deductions,
@@ -251,7 +269,7 @@ def apply_statutory(config, profiles, entries):
     primary["statutory"] = statutory
 
 
-def render_employee(entry):
+def render_employee(entry, *, unavailable_deductions=False):
     earnings, deductions = entry["earnings"], entry["deductions"]
     gross, deducted = sum(earnings.values()), sum(deductions.values())
     result = {key: value for key, value in entry.items()
@@ -259,9 +277,13 @@ def render_employee(entry):
     result.update(
         earnings={key: money(value) for key, value in earnings.items()},
         deductions={key: money(value) for key, value in deductions.items()},
-        sssEmployerShare=money(entry["sssEmployerShare"]),
-        grossPay=money(gross), totalDeductions=money(deducted), netPay=money(gross - deducted),
-        registerAmounts={key: money(value) for key, value in entry["registerAmounts"].items()},
+        sssEmployerShare=money(entry["sssEmployerShare"]) if entry["sssEmployerShare"] is not None else None,
+        grossPay=money(gross), totalDeductions=None if unavailable_deductions else money(deducted),
+        netPay=None if unavailable_deductions else money(gross - deducted),
+        registerAmounts={key: money(value) if value is not None else None
+                         for key, value in entry["registerAmounts"].items()},
     )
+    if unavailable_deductions:
+        result["deductions"]["SSS contribution"] = None
     result["differences"] = reconciliation_differences(result)
     return result

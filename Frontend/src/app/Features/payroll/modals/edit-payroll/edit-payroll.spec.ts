@@ -1,3 +1,4 @@
+import { payrollCutoffEmployees } from '../../payroll-cutoff/payroll-cutoff-constants';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { EditPayroll } from './edit-payroll';
 
@@ -11,6 +12,7 @@ describe('EditPayroll', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(EditPayroll);
+    fixture.componentRef.setInput('employeePayroll', payrollCutoffEmployees[0]);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

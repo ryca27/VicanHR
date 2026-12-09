@@ -11,7 +11,7 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 from django.db import transaction
 
-from .merge import merge_rows, normalized, scope_key
+from .merge import attendance_match_index, merge_rows, normalized, scope_key
 from .models import AttendanceAdjustment, AttendanceCutoff, AttendanceSummary
 from .numbers import spreadsheet_number
 
@@ -117,6 +117,7 @@ def check_summary(upload):
     positions = {header: headers.index(header) for header in REQUIRED}
     employees, warnings = [], []
     totals = dict.fromkeys(HOURS.values(), Decimal(0))
+    skipped_hours = dict.fromkeys(totals, Decimal(0))
     control_totals = {}
     identities = {}
     footer = False
@@ -139,8 +140,13 @@ def check_summary(upload):
                 continue
         hours = {header: parse_hours(values[header], number, header) for header in totals}
         if not name:
-            if normalize(employee_no) not in MISSING_IDS or any(hours.values()):
-                raise ValueError(f"Row {number}: employee name is missing but the row contains an ID or hours.")
+            if any(hours.values()):
+                warnings.append(f"Row {number}: employee name is missing. This row's hours were skipped.")
+                for header, value in hours.items():
+                    if value:
+                        skipped_hours[header] += value
+            continue
+        if not any(hours.values()) and all(value is not None for value in hours.values()):
             continue
         if footer:
             raise ValueError(f"Row {number}: employee row found after the SUMMARY total.")
@@ -175,7 +181,12 @@ def check_summary(upload):
             unchecked_totals.append(header)
             continue
         difference = abs(total - declared)
-        if difference > Decimal("0.01") + Decimal("0.00000001"):
+        tolerance = Decimal("0.01000001")
+        if difference > tolerance:
+            skipped = skipped_hours[header]
+            if skipped and abs(total + skipped - declared) <= tolerance:
+                warnings.append(f"{header}: the source total includes {skipped} hours from unnamed rows. Imported total is {total}.")
+                continue
             raise ValueError(f"{header}: employee rows sum to {total}, but the source total is {declared}.")
         if difference > Decimal("0.00000001"):
             warnings.append(f"{header}: employee rows sum to {total}, while the source total is {declared}. Check rounding.")
@@ -199,25 +210,22 @@ def import_summary(upload):
 
 def adjusted_employees(employees, adjustments):
     rows = [row.copy() for row in employees]
-    by_name = {}
-    for index, row in enumerate(rows):
-        by_name.setdefault(normalized(row["EMPLOYEE NAME"]), []).append(index)
     for period, upload in adjustments:
         matched = set()
         for adjustment in upload:
-            candidates = by_name.get(normalized(adjustment["EMPLOYEE NAME"]), [])
-            number = normalized(adjustment.get("EMPLOYEE NO."))
-            exact = [i for i in candidates if normalized(rows[i].get("EMPLOYEE NO.")) == number]
-            if len(exact) == 1:
-                index = exact[0]
-            elif len(candidates) == 1 and (number in MISSING_IDS or
-                    normalized(rows[candidates[0]].get("EMPLOYEE NO.")) in MISSING_IDS):
-                index = candidates[0]
-            else:
-                raise ValueError(f"Adjustment row {adjustment['worksheet_row']}: no unique matching employee in the selected cutoff.")
+            index = attendance_match_index(rows, adjustment)
+            if index is None:
+                index = len(rows)
+                rows.append({
+                    "EMPLOYEE NO.": adjustment.get("EMPLOYEE NO."),
+                    "EMPLOYEE NAME": adjustment["EMPLOYEE NAME"],
+                    **dict.fromkeys(HOURS.values(), 0),
+                })
             if index in matched:
                 raise ValueError(f"Adjustment row {adjustment['worksheet_row']}: employee already matched in this adjustment.")
             matched.add(index)
+            if rows[index].get("payrollStatus") == "ready" and rows[index].get("payrollReady"):
+                continue
             rows[index].setdefault("adjustmentPeriods", []).append(period)
             deltas = rows[index].setdefault("adjustmentHours", {})
             for field, header in HOURS.items():
@@ -228,7 +236,17 @@ def adjusted_employees(employees, adjustments):
                     added = Decimal(str(adjustment[header]))
                     deltas[field] = float(Decimal(str(deltas.get(field, 0))) + added)
                     rows[index][header] = float(Decimal(str(base)) + added)
+    for row in rows:
+        if row.get("payrollStatus") == "ready" and row.get("payrollReady"):
+            row.update(row["payrollReady"]["attendance"])
     return rows
+
+
+def cutoff_attendance_rows(cutoff):
+    return adjusted_employees(cutoff.employees, (
+        (adjustment.upload.period, adjustment.upload.employees)
+        for adjustment in cutoff.adjustments.select_related("upload").defer("upload__cells").order_by("pk")
+    ))
 
 
 def import_adjustment(cutoff_id, upload):
@@ -242,12 +260,21 @@ def import_adjustment(cutoff_id, upload):
         if source_scope == cutoff.scope:
             raise ValueError("The adjustment must have a different source period from the selected cutoff.")
         adjusted_employees(cutoff.employees, [(defaults["period"], defaults["employees"])])
-        source, _ = AttendanceSummary.objects.get_or_create(
-            fingerprint=sha256(f"attendance-adjustment:{fingerprint}".encode()).hexdigest(),
+        source, fresh = AttendanceSummary.objects.get_or_create(
+            fingerprint=sha256(f"attendance-adjustment:{cutoff.scope}:{fingerprint}".encode()).hexdigest(),
             defaults=defaults,
         )
         existing = cutoff.adjustments.filter(source_scope=source_scope).first()
-        if existing and existing.upload_id == source.pk:
+        if existing and not fresh:
+            return cutoff, "Already imported", warnings
+        if existing and existing.upload_id != source.pk:
+            combined = merge_rows(existing.upload.employees, source.employees)
+            if combined != source.employees:
+                merged_fingerprint = sha256(f"merged-adjustment:{existing.upload.fingerprint}:{source.fingerprint}".encode()).hexdigest()
+                source, _ = AttendanceSummary.objects.get_or_create(
+                    fingerprint=merged_fingerprint, defaults={**defaults, "employees": combined},
+                )
+        if existing and (existing.upload_id == source.pk or existing.upload.employees == source.employees):
             action = "Already imported"
         else:
             AttendanceAdjustment.objects.update_or_create(
@@ -273,7 +300,11 @@ def save_attendance(fingerprint, defaults, *, verify_source=False):
                           for row in cutoff.employees}
                 for row in defaults["employees"]:
                     key = (normalized(row["EMPLOYEE NAME"]), normalized(row["EMPLOYEE NO."]))
-                    if merged.get(key) != row:
+                    saved = merged.get(key)
+                    if saved is None:
+                        index = attendance_match_index(cutoff.employees, row)
+                        saved = cutoff.employees[index] if index is not None else None
+                    if not saved or (saved.get("payrollStatus") != "ready" and any(saved.get(field) != value for field, value in row.items())):
                         raise ValueError(f"Row {row['worksheet_row']}: data did not carry through to the cutoff.")
             adjusted_employees(cutoff.employees, (
                 (adjustment.upload.period, adjustment.upload.employees)

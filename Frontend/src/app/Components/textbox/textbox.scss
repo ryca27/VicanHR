@@ -75,3 +75,26 @@
     }
   }
 }
+
+:host(.payroll-amount) {
+  display: block;
+
+  .input-wrapper {
+    min-width: 0;
+  }
+
+  .floating-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 3rem;
+    padding: 1.15rem 2.75rem .25rem;
+  }
+
+  .floating-label {
+    max-width: calc(100% - 3.5rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { AcceptedRows } from './accepted-rows';
+import { AcceptedRowsModal } from './accepted-rows';
 
-describe('AcceptedRows', () => {
-  let component: AcceptedRows;
-  let fixture: ComponentFixture<AcceptedRows>;
+describe('AcceptedRowsModal', () => {
+  let component: AcceptedRowsModal;
+  let fixture: ComponentFixture<AcceptedRowsModal>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AcceptedRows],
+      imports: [AcceptedRowsModal],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(AcceptedRows);
+    fixture = TestBed.createComponent(AcceptedRowsModal);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

@@ -1,0 +1,40 @@
+@use '../../../../Components/file-box/upload-alert';
+@use '../cutoff-actions';
+
+.finalization-dialog {
+    box-sizing: border-box;
+    width: min(28rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid #dce4eb;
+    border-radius: 12px;
+    color: #1e3045;
+    background: #fff;
+    box-shadow: 0 4px 15px rgb(0 0 0 / 20%);
+    font-family: Helvetica, Arial, sans-serif;
+
+    &::backdrop { background: rgb(0 0 0 / 50%); }
+    h2 { margin: 0 0 .75rem; font-size: 1.125rem; }
+    p { line-height: 1.45; }
+}
+
+.finalization-validation {
+    @include upload-alert.panel;
+    max-width: none;
+
+    p { margin: .2rem 0 0; }
+}
+
+.finalization-success { @include upload-alert.success; }
+.validation-icon { @include upload-alert.icon; }
+
+.finalization-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: 1rem;
+}
+
+.finalization-actions button { @include cutoff-actions.outline-action; }

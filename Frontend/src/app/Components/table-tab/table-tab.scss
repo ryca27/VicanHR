@@ -1,4 +1,11 @@
-span.tab{
+.table-tab-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.tab {
+    background: transparent;
+    border: 0;
     font-size: 16px;
     color: #767676;
     cursor: pointer;
@@ -8,6 +15,6 @@ span.tab{
     padding-left: 7px;
     padding-bottom: 5px;
 }
-span.tab.active{
+.tab.active {
     color:#00AAFF;
 }

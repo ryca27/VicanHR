@@ -9,23 +9,14 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from .api import CanImportAttendance
+from .permissions import CanImportAttendance
 from .merge import normalized
 from .models import (FinalizedPayroll, FinalizedPayrollEarning, PayrollDraft, PayrollEmployeeAccount,
                      PayrollLoan, PayrollLoanPayment)
 from .payroll import money
-from .payroll_ledger import finalize_payroll, lock_employees, remaining_balance
+from .payroll_testing import DEMO_LEDGER_EMPLOYEE_ID, testing_draft_query
+from .payroll_ledger import active_loan_payments, change_employee_postings, finalization_metadata, finalize_payroll, lock_employees, remaining_balance
 from .statutory import ZERO, money_field, rounded
-
-
-class PayrollPeriod(serializers.Serializer):
-    start = serializers.DateField()
-    end = serializers.DateField()
-
-    def validate(self, attrs):
-        if attrs["start"] > attrs["end"]:
-            raise serializers.ValidationError("The payroll start date must be on or before its end date.")
-        return attrs
 
 
 class LoanInput(serializers.Serializer):
@@ -52,7 +43,9 @@ def payment_payload(payment):
 
 
 def loan_payload(loan):
-    payments = list(loan.payments.all())
+    payments = getattr(loan, "active_payments", None)
+    if payments is None:
+        payments = list(active_loan_payments().filter(loan=loan))
     balance = loan.principal - sum((payment.amount for payment in payments), ZERO)
     return {"loanId": loan.pk, "employeeId": loan.employee_id, "employeeName": loan.employee.employee_name,
             "reference": loan.reference, "label": loan.label, "principal": money(loan.principal),
@@ -69,7 +62,9 @@ def filter_employee_name(queryset, name, field):
 
 
 def loans_with_payments():
-    return PayrollLoan.objects.select_related("employee").prefetch_related("payments").order_by("pk")
+    return PayrollLoan.objects.select_related("employee").prefetch_related(
+        Prefetch("payments", queryset=active_loan_payments(), to_attr="active_payments"),
+    ).order_by("pk")
 
 
 @api_view(["GET", "POST"])
@@ -117,10 +112,12 @@ EXPENSE_LABELS = {
 @api_view(["GET"])
 @permission_classes([CanImportAttendance])
 def expense_employees(request):
-    loan_totals = PayrollLoan.objects.annotate(paid=Sum("payments__amount")).order_by("pk")
+    loan_totals = PayrollLoan.objects.annotate(paid=Sum("payments__amount", filter=Q(payments__payroll__reversed_at__isnull=True))).order_by("pk")
     employees = PayrollEmployeeAccount.objects.order_by("employee_name", "employee_id").prefetch_related(
         Prefetch("loans", queryset=loan_totals),
     )
+    if request.query_params.get("scope") != "testing":
+        employees = employees.exclude(pk=DEMO_LEDGER_EMPLOYEE_ID)
     employee_id = normalized(request.query_params.get("employeeId"))
     if employee_id:
         employees = employees.filter(pk=employee_id)
@@ -143,10 +140,16 @@ def expense_employees(request):
 @api_view(["GET"])
 @permission_classes([CanImportAttendance])
 def expense_employee_detail(request):
-    employee = get_object_or_404(PayrollEmployeeAccount, pk=normalized(request.query_params.get("employeeId")))
+    testing = request.query_params.get("scope") == "testing"
+    accounts = PayrollEmployeeAccount.objects.all()
+    if not testing:
+        accounts = accounts.exclude(pk=DEMO_LEDGER_EMPLOYEE_ID)
+    employee = get_object_or_404(accounts, pk=normalized(request.query_params.get("employeeId")))
     loans = list(loans_with_payments().filter(employee=employee))
     loan_labels = {f"loan:{loan.pk}": loan.label for loan in loans}
-    payrolls = FinalizedPayroll.objects.filter(basic_earnings__employee=employee).distinct().order_by("-period_end", "-pk")
+    payrolls = FinalizedPayroll.objects.filter(basic_earnings__employee=employee, reversed_at__isnull=True).distinct().order_by("-period_end", "-pk")
+    test_drafts = testing_draft_query("draft__")
+    payrolls = payrolls.filter(test_drafts) if testing else payrolls.exclude(test_drafts)
     expenses = []
     for payroll in payrolls.only("draft", "period_end", "snapshot"):
         for row in payroll.snapshot.get("employees", []):
@@ -188,6 +191,34 @@ def payroll_loan_payment(request, pk):
         return Response(loan_payload(loan), status=201)
 
 
+class EmployeePostingSelection(serializers.Serializer):
+    draftId = serializers.IntegerField(min_value=1)
+    employeeId = serializers.CharField(max_length=80)
+    postingId = serializers.IntegerField(min_value=1, required=False)
+
+
+class EmployeePostingRequest(serializers.Serializer):
+    action = serializers.ChoiceField(("finalize", "reverse"))
+    employees = EmployeePostingSelection(many=True, allow_empty=False, max_length=500)
+
+    def validate(self, attrs):
+        if attrs["action"] == "reverse" and any("postingId" not in row for row in attrs["employees"]):
+            raise serializers.ValidationError("A posting ID is required for each employee to undo.")
+        return attrs
+
+
+@api_view(["POST"])
+@permission_classes([CanImportAttendance])
+def payroll_employee_postings(request):
+    form = EmployeePostingRequest(data=request.data)
+    form.is_valid(raise_exception=True)
+    try:
+        changed = change_employee_postings(form.validated_data["employees"], form.validated_data["action"], request.user)
+    except ValueError as exc:
+        return Response({"detail": str(exc)}, status=409)
+    return Response({"employees": changed})
+
+
 @api_view(["POST"])
 @permission_classes([CanImportAttendance])
 def finalize_payroll_draft(request, pk):
@@ -198,9 +229,9 @@ def finalize_payroll_draft(request, pk):
     except ValueError as exc:
         return Response({"detail": str(exc)}, status=409)
     return Response({
-        "finalizedPayrollId": final.pk, "draftId": final.draft_id,
+        **finalization_metadata(final), "draftId": final.draft_id,
+        "employeeCount": final.basic_earnings.values("employee_id").distinct().count(),
         "periodStart": final.period_start.isoformat(), "periodEnd": final.period_end.isoformat(),
-        "finalizedAt": final.finalized_at.isoformat(),
         "loanPayments": [payment_payload(payment) | {"loanId": payment.loan_id}
                          for payment in final.loan_payments.order_by("loan_id")],
     }, status=201 if created else 200)
@@ -212,7 +243,12 @@ def thirteenth_month_pay(request, year):
     if not 1900 <= year <= 9999:
         return Response({"detail": "Choose a valid calendar year."}, status=400)
     start, october_end, year_end = date(year, 1, 1), date(year, 10, 31), date(year, 12, 31)
-    rows = FinalizedPayrollEarning.objects.filter(work_through__range=(start, year_end))
+    rows = FinalizedPayrollEarning.objects.filter(work_through__range=(start, year_end), payroll__reversed_at__isnull=True)
+    test_drafts = testing_draft_query("payroll__draft__")
+    if request.query_params.get("scope") == "testing":
+        rows = rows.filter(test_drafts)
+    else:
+        rows = rows.exclude(test_drafts).exclude(employee_id=DEMO_LEDGER_EMPLOYEE_ID)
     employee_id = normalized(request.query_params.get("employeeId"))
     if employee_id:
         rows = rows.filter(employee_id=employee_id)

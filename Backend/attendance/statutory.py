@@ -7,7 +7,7 @@ from rest_framework import serializers
 
 ZERO = Decimal(0)
 CENT = Decimal("0.01")
-EMPLOYEE_TYPES = ("security_guard", "staff", "driver", "other")
+EMPLOYEE_TYPES = ("security_guard", "staff", "driver", "mechanic", "other")
 RATES = tuple(map(Decimal, ("0.15", "0.20", "0.25", "0.30", "0.35")))
 # RR 11-2018 Annex E and the TRAIN annual table, effective from 2023.
 TAX_TABLES = {
@@ -68,17 +68,17 @@ class StatutoryEmployee(serializers.Serializer):
     employeeName = serializers.CharField(max_length=255)
     employeeType = serializers.ChoiceField(EMPLOYEE_TYPES)
     # Compare the approved wage rates on the same daily basis, not cutoff earnings.
-    minimumDailyWage = money_field(positive=True)
-    wageOrder = serializers.CharField(max_length=120)
-    minimumWageEarnerConfirmed = serializers.BooleanField()
+    minimumDailyWage = money_field(positive=True, required=False)
+    wageOrder = serializers.CharField(max_length=120, required=False)
+    minimumWageEarnerConfirmed = serializers.BooleanField(required=False)
     otherTaxTreatment = serializers.ChoiceField(("standard", "minimum_wage"), required=False)
     sssMonthlyRemuneration = money_field(positive=True)
     philhealthMonthlyBasicSalary = money_field(positive=True)
     pagibigMonthlyFundSalary = money_field(positive=True)
     alreadyDeducted = PriorContributions()
-    otherTaxableRegularPay = money_field()
-    otherTaxableSupplementaryPay = money_field()
-    withholdingMethod = serializers.ChoiceField(("periodic", "cumulative", "annual"))
+    otherTaxableRegularPay = money_field(required=False)
+    otherTaxableSupplementaryPay = money_field(required=False)
+    withholdingMethod = serializers.ChoiceField(("periodic", "cumulative", "annual"), required=False)
     withholdingHistory = WithholdingHistory(required=False)
 
     def validate(self, attrs):
@@ -88,12 +88,14 @@ class StatutoryEmployee(serializers.Serializer):
 
 
 class StatutoryInputs(serializers.Serializer):
+    profile_key = "registerRow"
+    contributionsOnly = serializers.BooleanField(required=False)
     payDate = serializers.DateField()
     contributionMonth = serializers.DateField()
     payFrequency = serializers.ChoiceField(("semi_monthly", "monthly"))
     contributionShareThroughCutoff = serializers.ChoiceField(("0", "0.5", "1"))
     taxExemptEmployeeTypes = serializers.ListField(
-        child=serializers.ChoiceField(EMPLOYEE_TYPES), default=lambda: ["security_guard"], max_length=4,
+        child=serializers.ChoiceField(EMPLOYEE_TYPES), default=lambda: ["security_guard"], max_length=len(EMPLOYEE_TYPES),
     )
     employees = StatutoryEmployee(many=True, allow_empty=False, max_length=5000)
 
@@ -105,11 +107,20 @@ class StatutoryInputs(serializers.Serializer):
             raise serializers.ValidationError("Use the first day of the contribution month.")
         if attrs["payFrequency"] == "monthly" and attrs["contributionShareThroughCutoff"] != "1":
             raise serializers.ValidationError("A monthly payroll uses the full monthly contribution.")
-        rows = [employee["registerRow"] for employee in attrs["employees"]]
+        if not attrs.get("contributionsOnly"):
+            required_tax_fields = ("minimumDailyWage", "wageOrder", "minimumWageEarnerConfirmed",
+                                   "otherTaxableRegularPay", "otherTaxableSupplementaryPay", "withholdingMethod")
+            for employee in attrs["employees"]:
+                missing = [field for field in required_tax_fields if field not in employee]
+                if missing:
+                    raise serializers.ValidationError({
+                        "employees": f"{employee[self.profile_key]} requires {', '.join(missing)}.",
+                    })
+        rows = [employee[self.profile_key] for employee in attrs["employees"]]
         if len(rows) != len(set(rows)):
-            raise serializers.ValidationError("Supply one statutory profile per register row.")
+            raise serializers.ValidationError("Supply one statutory profile per employee or register row.")
         attrs["taxExemptEmployeeTypes"] = sorted(set(attrs["taxExemptEmployeeTypes"]))
-        attrs["employees"].sort(key=lambda employee: employee["registerRow"])
+        attrs["employees"].sort(key=lambda employee: employee[self.profile_key])
         return attrs
 
 
@@ -164,7 +175,7 @@ def bir_withholding(config, profile, daily_rate, basic_pay, overtime_pay, mandat
     }
 
 
-def calculate_statutory(config, profile, daily_rate, basic_pay, overtime_pay):
+def calculate_contributions(config, profile):
     monthly = monthly_contributions(profile["sssMonthlyRemuneration"], profile["philhealthMonthlyBasicSalary"],
                                     profile["pagibigMonthlyFundSalary"])
     share = Decimal(config["contributionShareThroughCutoff"])
@@ -175,7 +186,16 @@ def calculate_statutory(config, profile, daily_rate, basic_pay, overtime_pay):
             raise ValueError(f"{key}: already deducted exceeds the contribution due through this cutoff.")
         employee_deductions[key] = due - already
 
-    mandatory = sum(employee_deductions.values(), ZERO)
+    return {
+        "employeeContributions": {key: str(value) for key, value in employee_deductions.items()},
+        "monthlyContributions": {key: {party: str(value) for party, value in shares.items()}
+                                 for key, shares in monthly.items()},
+    }
+
+
+def calculate_statutory(config, profile, daily_rate, basic_pay, overtime_pay):
+    contributions = calculate_contributions(config, profile)
+    mandatory = sum(map(Decimal, contributions["employeeContributions"].values()), ZERO)
     employee_type = profile["employeeType"]
     type_exempt = employee_type in config["taxExemptEmployeeTypes"]
     warnings = []
@@ -204,8 +224,6 @@ def calculate_statutory(config, profile, daily_rate, basic_pay, overtime_pay):
         "birComparison": reference,
         "wageOrder": profile["wageOrder"],
         "withholdingMethod": profile["withholdingMethod"],
-        "employeeContributions": {key: str(value) for key, value in employee_deductions.items()},
-        "monthlyContributions": {key: {party: str(value) for party, value in shares.items()}
-                                 for key, shares in monthly.items()},
+        **contributions,
         "warnings": warnings,
     }

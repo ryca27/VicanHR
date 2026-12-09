@@ -1,0 +1,10 @@
+@let current = state();
+<app-document-picker
+  [id]="pickerId()"
+  accept=".xlsx"
+  [fileName]="current.status === 'ready' ? current.workbook.file.name : current.status === 'idle' ? '' : current.fileName"
+  [reading]="current.status === 'loading'"
+  [error]="current.status === 'error' ? current.message : ''"
+  (fileSelected)="previewFile($event)"
+/>
+

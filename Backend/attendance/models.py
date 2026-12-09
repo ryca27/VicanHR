@@ -23,6 +23,24 @@ class AttendanceCutoff(models.Model):
     employees = models.JSONField()
 
 
+class PayrollCutoffWorkbook(models.Model):
+    cutoff = models.ForeignKey(AttendanceCutoff, on_delete=models.CASCADE, related_name="payroll_workbooks")
+    document_type = models.CharField(max_length=12)
+    is_test = models.BooleanField(default=False)
+    fingerprint = models.CharField(max_length=64)
+    filename = models.CharField(max_length=255)
+    data = models.BinaryField()
+    preview = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cutoff", "is_test", "document_type", "fingerprint"],
+                name="unique_payroll_cutoff_workbook",
+            ),
+        ]
+
+
 class PayrollDraft(models.Model):
     fingerprint = models.CharField(max_length=64, unique=True)
     period = models.CharField(max_length=120)
@@ -56,6 +74,19 @@ class FinalizedPayroll(models.Model):
     snapshot = models.JSONField()
     finalized_by = models.ForeignKey("auth.User", on_delete=models.PROTECT)
     finalized_at = models.DateTimeField(auto_now_add=True)
+    source_draft = models.ForeignKey(PayrollDraft, null=True, on_delete=models.PROTECT,
+                                     related_name="employee_postings")
+    subject_employee = models.ForeignKey(PayrollEmployeeAccount, null=True, on_delete=models.PROTECT)
+    reversed_at = models.DateTimeField(null=True)
+    reversed_by = models.ForeignKey("auth.User", null=True, on_delete=models.PROTECT,
+                                     related_name="reversed_payroll_postings")
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["source_draft", "subject_employee"],
+            condition=models.Q(source_draft__isnull=False, reversed_at__isnull=True),
+            name="unique_active_employee_payroll_posting",
+        )]
 
 
 class FinalizedPayrollEarning(models.Model):

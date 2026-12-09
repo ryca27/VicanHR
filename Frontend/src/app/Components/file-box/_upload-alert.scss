@@ -24,3 +24,10 @@
   text-align: center;
   line-height: 1.2rem;
 }
+
+@mixin success {
+  --upload-alert-border: #bce0ca;
+  --upload-alert-text: #215c3a;
+  --upload-alert-background: #f2fbf5;
+  --upload-alert-icon: #2b6b46;
+}

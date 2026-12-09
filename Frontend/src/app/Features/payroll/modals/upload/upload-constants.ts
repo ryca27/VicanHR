@@ -3,10 +3,13 @@ import {Expenses} from './upload.models'
 export const fileTypeList = [
     {'value':'attendance', 'label':'Attendance'},
     {'value':'attendance_adjustment', 'label':'Attendance Adjustment'},
-    {'value':'expenses', 'label':'Expense'},
-    {'value':'allowance', 'label':'Allowance'}
 ]
 
+export const payrollFileTypeList = [
+    ...fileTypeList,
+    { value: 'expenses', label: 'Expense' },
+    { value: 'allowances', label: 'Allowance' },
+];
 export const expenseTypeList =[
     {'value':'training', 'label':'Training'},
     {'value':'equipment', 'label':'Equipment'},

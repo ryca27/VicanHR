@@ -2,6 +2,14 @@
 
 VicanHR is a local development app for importing attendance, reviewing saved cutoffs, and reconciling payroll drafts against Excel registers. Angular runs in the browser, Django serves the API and admin pages, and PostgreSQL stores local data.
 
+## Where to work
+
+| Area | Location |
+| --- | --- |
+| Angular payroll screens and shared components | [Frontend structure](Frontend/README.md#source-layout) |
+| Django attendance, payroll and ledger | [Backend structure](Backend/README.md#source-layout) |
+| Running payroll locally and API examples | [Local pages](#local-pages) · [Backend API](#backend-api) |
+
 ## Start locally
 
 Run the commands from your checkout of this repository. You’ll need Docker with Compose and a Node.js version supported by the Angular CLI in this project. Node.js 26 and npm 11 match the development setup.
@@ -60,7 +68,7 @@ Open these links in a browser on the machine running the services.
 | --- | --- | --- |
 | Angular sign-in | [localhost:4200/login](http://localhost:4200/login) | Sign in with your local finance account. |
 | Payroll dashboard | [localhost:4200/payroll](http://localhost:4200/payroll) | Upload an attendance Summary CSV or Excel workbook and open the saved cutoff. |
-| Demo payroll cutoff | [localhost:4200/cutoff/demo](http://localhost:4200/cutoff/demo) | Try Finalize, Undo Finalize, and PDF payslips using fictional data. |
+| Demo payroll cutoff | [localhost:4200/cutoff/demo](http://localhost:4200/cutoff/demo) | Try Finalize Payroll, Unfinalize Payroll, and PDF payslips using fictional data. |
 | Saved attendance and cutoff | [Attendance example](http://localhost:4200/attendance/1) · [Cutoff example](http://localhost:4200/cutoff/1) | Replace `1` with the cutoff ID returned after an upload. A fresh database has no saved cutoffs. |
 | Django attendance uploader | [localhost:4200/attendance/upload/](http://localhost:4200/attendance/upload/) | Sign in with the finance or admin application role and upload an attendance workbook. |
 | Django admin | [localhost:4200/admin/](http://localhost:4200/admin/) | Sign in with a Django staff account. |

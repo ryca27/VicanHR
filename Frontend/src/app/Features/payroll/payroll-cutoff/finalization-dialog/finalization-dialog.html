@@ -1,0 +1,21 @@
+<dialog #dialog class="finalization-dialog" aria-labelledby="finalization-title"
+  [attr.aria-busy]="busy()" (cancel)="dismiss($event)">
+  <h2 id="finalization-title">{{ result() ? 'Payroll finalization' : title() }}</h2>
+  @if (result(); as feedback) {
+    <div class="finalization-validation" [class.finalization-success]="feedback.kind === 'success'"
+      [attr.role]="feedback.kind === 'success' ? 'status' : 'alert'">
+      <span class="validation-icon" aria-hidden="true">{{ feedback.kind === 'success' ? '✓' : '!' }}</span>
+      <div><strong>{{ feedback.title }}</strong><p>{{ feedback.message }}</p></div>
+    </div>
+  } @else {
+    <p>{{ description() }}</p>
+  }
+  <div class="finalization-actions">
+    <button type="button" autofocus [disabled]="busy()" (click)="dismiss()">{{ result() ? 'Close' : 'Cancel' }}</button>
+    @if (result()?.kind !== 'success') {
+      <button type="button" [disabled]="busy()" (click)="confirmed.emit()">
+        {{ busy() ? 'Saving…' : result() ? 'Retry' : confirmLabel() }}
+      </button>
+    }
+  </div>
+</dialog>
