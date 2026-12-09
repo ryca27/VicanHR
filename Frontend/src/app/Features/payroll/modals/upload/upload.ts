@@ -4,18 +4,19 @@ import { ChangeDetectorRef } from '@angular/core';
 import { Component, Input, Output, EventEmitter, inject, OnInit,DestroyRef  } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule, FormArray, FormControl  } from '@angular/forms';
-import { fileTypeList, expenseTypeList, allowanceTypeList, expenseTypeLabel, allowanceTypeLabel, fileTypeLabel } from './upload-constants'
+import { fileTypeList, expenseTypeList, allowanceTypeList, expenseTypeLabel, allowanceTypeLabel, fileTypeLabel, SHEET_TO_EXPENSE } from './upload-constants'
 import { form, required, email } from '@angular/forms/signals';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
+import {parseExpenseWorkbook } from './upload.parser'
 
 //Components Import
 import { DoubleDatePickerComponent } from './../../../../Components/double-date-picker/double-date-picker'
 import { DropdownComponent } from './../../../../Components/dropdown/dropdown'
-import { CheckedAttendanceFile, FileBoxComponent } from './../../../../Components/file-box/file-box'
+import { FileBoxComponent } from './../../../../Components/file-box/file-box'
 import { ButtonComponent } from '../../../../Components/button/button';
-import { UploadValidation, Upload } from './upload.models';
+import { UploadValidation, Upload, CheckedAttendanceFile } from './upload.models';
 
 
 @Component({
@@ -215,6 +216,24 @@ export class UploadModal implements OnInit {
     this.isDisabledUpload = !(this.upload.attendance.length || adjustments.length) || this.uploadValidationList.some(item => !item.isAccepted);
   }
 
+  async onExpenseFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+  
+    if (!file) return;
+  
+    try {
+      const result = await parseExpenseWorkbook(file);
+  
+      console.log('Parsed employees:', result.employees);
+      console.log('Unmapped sheets:', result.unmappedSheets);
+      console.log('Warnings:', result.warnings);
+  
+    } catch (error) {
+      console.error('Expense parsing failed:', error);
+    }
+  }
+
   //Double date picker output listener
   startDateOutputListener(message:string){
     this.uploadFormGroup.controls['startDate'].setValue(message)
@@ -224,7 +243,7 @@ export class UploadModal implements OnInit {
   }
 
   //File box output listener
-  fileContentOutputListener(message: CheckedAttendanceFile | null, i: number){
+  fileContentOutputListener(message: string, i: number){
     this.isDisabledUpload = true;
     this.uploadValidationList[i] = { isShown: false, isAccepted: false, message: '' };
     this.uploadFileArray.at(i).get('fileContent')?.setValue(message);
@@ -232,5 +251,9 @@ export class UploadModal implements OnInit {
   }
   fileNameOutputListener(message:string, i:number){
     this.uploadFileArray.at(i).get('fileName')?.setValue(message)
+  }
+
+  fileBoxOutputListener(message: {fileName: string, fileContent: string}, i: number){
+    debugger;
   }
 }

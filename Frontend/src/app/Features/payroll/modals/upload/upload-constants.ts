@@ -1,3 +1,4 @@
+import {Expenses} from './upload.models'
 //File type list
 export const fileTypeList = [
     {'value':'attendance', 'label':'Attendance'},
@@ -34,3 +35,47 @@ export const monthMap: Record<string,number> = {
     november: 10, nov: 10,
     december: 11, dec: 11,
 }
+
+export const SHEET_TO_EXPENSE: Record<string, keyof Expenses> = {
+    'SSS SALARY LOAN': 'sSSSalaryLoan',
+    'SSS CALAMITY LOAN': 'sSSCalamityLoan',
+    'SSS EMERGENCY LOAN': 'sSSEmergencyLoan',
+    'SSS CONSOLIDATED LOAN': 'sSSConsolidatedLoan',
+    'PAGIBIG SALARY LOAN': 'pagibigSalaryLoan',
+    'PAGIBIG CALAMITY LOAN': 'pagibigCalamityLoan',
+    'PAGIBIG SAFE LOAN': 'pagibigSafeLoan',
+    'CASH BOND': 'cashBond',
+    'BENLIFE INSURANCE': 'benlifeInsurance',
+    'PHIC CONTRI ADDL': 'PHICContriAdditional',
+    'SSS CONTRI ADDL': 'sSSContriAddiditional',
+    'GROUP INSURANCE': 'groupInsurance',
+    'PARAPHERNALIA': 'paraphernalia',
+    'UNIFORM': 'uniform',
+    'SOGCC LOAN': 'sogccLoan',
+    'DAMAGES | LOSSES': 'damageLoses',
+    'FAMILY SUPPORT': 'familySupport',
+    'TRAINING SCHOOL': 'trainingSchool',
+    'TRAINING': 'training',
+    'CASH ADVANCE': 'cashAdvance',
+    'CA - MATBEN': 'camatben',
+    'OVERPAYMENT': 'overpayment',
+    'RLM': 'rlm',
+    'FIRING': 'firing',
+    'HMO': 'hmo',
+    'BASKETBALL UNIFORM': 'basketballUniform',
+    'CHRISTMAS PARTY CONTRIBUTION': 'christmasPartyContribution',
+    'NEURO | DRUG TEST': 'neuroDrugTest',
+    'MEDICAL': 'medical',
+    'SMERT TRAINING': 'smertTraining',
+    'SMERT UNIFORM': 'smertUniform',
+    'CMPP TRAINING': 'cmppTraining',
+    'SECURITY LICENSE': 'securityLicense',
+    'ABSENCES | LATE': 'lateAbsences',
+    'RAIN COAT | BOOTS': 'rainCoatBoots',
+    'TRAFFIC VEST': 'trafficVest',
+    'LICENSE VERIFICATION': 'licenseVerification',
+    'MOTORCYCLE | CAR LOAN': 'carLoan',
+    'RF': 'rf',
+    'MISC': 'miscellaneous'
+  };
+  

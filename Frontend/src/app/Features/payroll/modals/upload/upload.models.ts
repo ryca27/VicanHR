@@ -27,6 +27,11 @@ export interface AttendanceUpload {
     rawCells: string[];
   }
 
+  export interface CheckedAttendanceFile {
+    file: File;
+    preview: AttendanceParseResult;
+  }
+
   export type AttendanceHourField = 'regularHours' | 'overtimeHours' | 'nightDifferentialHours' |
     'wdoHours' | 'btrHours' | 'legalHolidayHours' | 'legalHolidayOtHours' |
     'specialHolidayHours' | 'specialHolidayOtHours';
@@ -83,4 +88,64 @@ export interface AttendancePost {
   period: string;
   detachment: string;
   employees: (AttendanceRecord & { detachment: string | null })[];
+}
+
+export interface ParsedExpenseFile{
+  employeeNo: string,
+  employeeName: string,
+  amount: number
+}
+
+export interface Expenses {
+  sSSEYEE?: ParsedExpenseFile
+  sSSEYER?: ParsedExpenseFile
+  pHICEYEE?: ParsedExpenseFile
+  pHICEYER?: ParsedExpenseFile
+  sSSSalaryLoan?: ParsedExpenseFile
+  sSSCalamityLoan?: ParsedExpenseFile
+  sSSEmergencyLoan?: ParsedExpenseFile
+  sSSConsolidatedLoan?: ParsedExpenseFile
+  pagibigSalaryLoan?: ParsedExpenseFile
+  pagibigCalamityLoan?: ParsedExpenseFile
+  pagibigSafeLoan?: ParsedExpenseFile
+  cashBond?: ParsedExpenseFile
+  benlifeInsurance?: ParsedExpenseFile
+  PHICContriAdditional?: ParsedExpenseFile
+  sSSContriAddiditional?: ParsedExpenseFile
+  groupInsurance?: ParsedExpenseFile
+  paraphernalia?: ParsedExpenseFile
+  uniform?: ParsedExpenseFile
+  sogccLoan?: ParsedExpenseFile
+  damageLoses?: ParsedExpenseFile
+  familySupport?: ParsedExpenseFile
+  trainingSchool?: ParsedExpenseFile
+  training?: ParsedExpenseFile
+  cashAdvance?: ParsedExpenseFile
+  camatben?: ParsedExpenseFile
+  overpayment?: ParsedExpenseFile
+  rlm?: ParsedExpenseFile
+  firing?: ParsedExpenseFile
+  hmo?: ParsedExpenseFile
+  basketballUniform?: ParsedExpenseFile
+  christmasPartyContribution?: ParsedExpenseFile
+  neuroDrugTest?: ParsedExpenseFile
+  medical?: ParsedExpenseFile
+  smertTraining?: ParsedExpenseFile
+  smertUniform?: ParsedExpenseFile
+  cmppTraining?: ParsedExpenseFile
+  securityLicense?: ParsedExpenseFile
+  lateAbsences?: ParsedExpenseFile
+  rainCoatBoots?: ParsedExpenseFile
+  trafficVest?: ParsedExpenseFile
+  licenseVerification?: ParsedExpenseFile
+  carLoan?: ParsedExpenseFile
+  rf?: ParsedExpenseFile
+  miscellaneous?: ParsedExpenseFile
+  witholdingTax?: ParsedExpenseFile
+}
+
+export interface ParsedExpenseWorkbook {
+  employees: Expenses[];
+  unmappedSheets: string[];
+  warnings: string[];
 }
