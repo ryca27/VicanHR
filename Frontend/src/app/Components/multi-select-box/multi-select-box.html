@@ -1,0 +1,102 @@
+
+<div class="select-wrapper" [class.has-value]="selectedValues.length > 0" [class.is-open]="isOpen">
+
+    <div
+      class="multi-select-control"
+      [class.disabled]="isDisabled"
+      [class.open]="isOpen"
+      (click)="toggleDropdown()"
+      role="button"
+      tabindex="0"
+      [attr.aria-expanded]="isOpen"
+      [attr.aria-disabled]="isDisabled"
+      [attr.aria-label]="label"
+      (keydown.enter)="toggleDropdown()"
+      (keydown.space)="$event.preventDefault(); toggleDropdown()"
+    >
+      <div class="selected-values">
+        @if (selectedOptions.length === 0) {
+          <span class="placeholder">
+            {{ placeholder }}
+          </span>
+        }
+  
+        @for (option of selectedOptions; track option.value) {
+          <span class="selected-chip">
+            {{ option.label }}
+  
+            <button
+              type="button"
+              class="remove-chip"
+              [disabled]="isDisabled"
+              [attr.aria-label]="'Remove ' + option.label"
+              (click)="removeOption(option.value, $event)"
+            >
+              ×
+            </button>
+          </span>
+        }
+      </div>
+  
+      <span class="dropdown-arrow">
+        {{ isOpen ? '▲' : '▼' }}
+      </span>
+    </div>
+  
+    @if (label) {
+      <label class="floating-label">
+        {{ label }}
+      </label>
+    }
+  
+    @if (isOpen && !isDisabled) {
+      <div class="multi-select-dropdown">
+  
+        <div class="search-container">
+          <input
+            type="text"
+            class="search-input"
+            [value]="searchText"
+            [placeholder]="searchPlaceholder"
+            aria-label="Search options"
+            (input)="updateSearch($event)"
+          />
+        </div>
+  
+        <div class="dropdown-header">
+          <span>{{ selectedCount }} selected</span>
+  
+          @if (selectedCount > 0) {
+            <button
+              type="button"
+              class="clear-button"
+              (click)="clearAll($event)"
+            >
+              Clear All
+            </button>
+          }
+        </div>
+  
+        <div class="options-container">
+          @for (option of filteredOptions; track option.value) {
+            <label class="option-item">
+              <input
+                type="checkbox"
+                [checked]="isSelected(option.value)"
+                (change)="toggleOption(option.value)"
+              />
+  
+              <span>{{ option.label }}</span>
+            </label>
+          } @empty {
+            <div class="empty-state">
+              No matching options found
+            </div>
+          }
+        </div>
+  
+      </div>
+    }
+  
+  </div>
+  

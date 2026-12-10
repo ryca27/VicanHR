@@ -5,7 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AttendanceAdjustmentSource, AttendanceHourField, AttendancePost, AttendanceRecord } from '../modals/upload/upload.models';
 import { Component, OnInit, inject, ElementRef, ViewChild } from '@angular/core';
 import {demoAttentionIssues, demoExpenseAllocation, demoLedgerEmployee, statusList, payrollColumns, payrollCutoffEmployees, 
-  payrollDeductionColumns, deductionSourceKeys, expenseDeductionKeys} from './payroll-cutoff-constants';
+  payrollDeductionColumns, deductionSourceKeys, expenseDeductionKeys, multiselect} from './payroll-cutoff-constants';
   import {PayrollCutoffService} from './payroll-cutoff.service'
 import {employeeTableActionPreparation, employeeTablePreparation, payslipToGeneratePreparation} from './payroll-cutoff.mapper'
 import {FormControl, ReactiveFormsModule, Validators, FormArray, FormGroup, FormBuilder,} from '@angular/forms'
@@ -22,11 +22,12 @@ import {Payslip } from './../payslip/payslip.model'
 import {PayslipComponent} from './../payslip/payslip'
 import { EditPayroll } from './../modals/edit-payroll/edit-payroll'
 import { PayrollCutoffEmployee } from './payroll-cutoff.models';
+import { MultiSelectBoxComponent, MultiSelectOption } from './../../../Components/multi-select-box/multi-select-box'
 
 
 @Component({
   selector: 'app-payroll-cutoff',
-  imports: [DropdownComponent, ButtonComponent, CardComponent, TableComponent, UploadModal, PayslipComponent, ReactiveFormsModule, EditPayroll,CurrencyPipe, DropdownComponent, ButtonComponent, CardComponent, TableComponent, UploadModal, PayslipComponent],
+  imports: [DropdownComponent, ButtonComponent, CardComponent, TableComponent, UploadModal, PayslipComponent, ReactiveFormsModule, EditPayroll,CurrencyPipe, DropdownComponent, ButtonComponent, CardComponent, TableComponent, UploadModal, PayslipComponent, MultiSelectBoxComponent],
   templateUrl: './payroll-cutoff.html',
   styleUrl: './payroll-cutoff.scss',
 })
@@ -39,8 +40,8 @@ export class PayrollCutoff implements OnInit {
   loadError = '';
   private fb = inject(FormBuilder);
   
-  nameOptions: { value: string; label: string }[] = [];
-  detachmentOptions: { value: string; label: string }[] = [];
+  nameOptions: MultiSelectOption[] = [];
+  detachmentOptions: MultiSelectOption[] = [];
   statusOptions = statusList;
   employeeCount : number = 0;
   hourTotals: { label: string; value: string; base: string | null; adjustment: string | null }[] = [];
@@ -220,9 +221,9 @@ export class PayrollCutoff implements OnInit {
 
   initializeFormGroup(): void{
     this.filterFormGroup = this.fb.nonNullable.group({
-      name: '',
-      detachment: '',
-      status: ''
+      name: [''],
+      detachment: [''],
+      status: ['']
     })
   }
 
@@ -238,12 +239,16 @@ export class PayrollCutoff implements OnInit {
   }
 
   onPreview(): void {
-    const { name, detachment, status } = this.filterFormGroup.value;
+    debugger;
+    // const { name, detachment, status } = this.filterFormGroup.value;
+    const name = this.filterFormGroup.value.name.length > 0 ? this.filterFormGroup.value.name : '';
+    const detachment = this.filterFormGroup.value.detachment.length > 0 ? this.filterFormGroup.value.detachment : '';
+    const status = this.filterFormGroup.value.status.length > 0 ? this.filterFormGroup.value.status : '';
     const rows = this.mockData.tableRows;
     const tableRows = rows.filter((row: any) =>
-      (!name || row.fullName === name) &&
-      (!detachment || row.detachment === detachment) &&
-      (!status || String(row.status) === status)
+      (!name || name.includes(row.fullName)) &&
+      (!detachment || detachment.includes(row.detachment)) &&
+      (!status || status.includes(String(row.status)))
     );
     this.tableRowsId = []
     this.checkBoxOutputListener([]);

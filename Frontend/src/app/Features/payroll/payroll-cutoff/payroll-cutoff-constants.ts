@@ -8,6 +8,11 @@ export const detachmentList = [
     {'value':'smnorth', 'label':'SM North'}
 ]
 
+export const multiselect = [
+  {label: 'ryan', value: 'ryan'},
+  {label: 'lea', value: 'lea'}
+]
+
 export const statusList = [
     {'value':'1', 'label':'Payroll Ready'},
     {'value':'2', 'label':'For Approval'},

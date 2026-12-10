@@ -4,23 +4,29 @@
         <div class="wrapper left">
             
                 <div class="filter-component">
-                    <app-dropdown class="cutoff-filter" formControlName="name"
+                    <app-multi-select-box class="cutoff-filter" formControlName="name"
                     [options]="nameOptions"
                     [label]="'Name'"
-                    ></app-dropdown>
+                    ></app-multi-select-box>
                 </div>
                 <div class="filter-component">
-                    <app-dropdown class="cutoff-filter" formControlName="detachment"
+                    <app-multi-select-box class="cutoff-filter" formControlName="detachment"
                     [label]="'Detachment'"
                     [options]="detachmentOptions"
-                    ></app-dropdown>
+                    ></app-multi-select-box>
                 </div>
                 <div class="filter-component">
-                    <app-dropdown class="cutoff-filter" formControlName="status"
+                    <app-multi-select-box class="cutoff-filter" formControlName="status"
                     [label]="'Status'"
                     [options]="statusOptions"
-                    ></app-dropdown>
+                    ></app-multi-select-box>
                 </div>
+                <!-- <div class="filter-component">
+                    <app-multi-select-box
+                    [label]="'tete'"
+                    [options]="multiSelectOptions"
+                    ></app-multi-select-box>
+                </div> -->
             
             
         </div>
