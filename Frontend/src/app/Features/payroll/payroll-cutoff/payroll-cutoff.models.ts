@@ -56,3 +56,9 @@ export interface payrolCutoffDeduction{
     sogcc1creditcoop?: number | null;
     sogcc2creditcoop?: number | null;
 }
+
+export interface draftByIdResponse{
+    cutoffPeriod: string,
+    draftId: number,
+    
+}

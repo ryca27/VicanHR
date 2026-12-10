@@ -144,11 +144,6 @@ export class PayrollCutoff implements OnInit {
   }
 
   async loadCutoff(id: string) {
-    this.payrollCutoffService.getDraftRecordById(id).subscribe({
-      next: (response: any) => {
-        debugger;
-      }
-    })
     const version = ++this.requestVersion;
     this.loadError = '';
     this.demoMode = false;
@@ -164,50 +159,63 @@ export class PayrollCutoff implements OnInit {
     this.mixedStatuses = false;
     this.isFinalizeDisabled = this.isDownloadDisabled = true;
     this.initializeTableRows();
-    try {
-      const response = await fetch(`/api/attendance/${encodeURIComponent(id)}/`);
-      if (!response.ok) throw new Error(response.status === 403
-        ? 'Sign in as admin or finance to view this cutoff.' : 'Could not load this attendance cutoff.');
-      const saved: AttendancePost = await response.json();
-      if (version !== this.requestVersion) return;
-      this.savedCutoffId = id;
-      this.savedCutoffPeriod = saved.period;
-      this.adjustmentSources = saved.adjustments ?? [];
-      this.mockData.tableRows = saved.employees.map((row, index) => {
-        if (row.regularHours == null) {
-          this.attentionIssues.set(String(index), {
-            reason: 'Missing regular hours',
-            details: 'The saved attendance has no regular hours for this employee.',
-            action: 'Confirm the regular hours in the source DTR, update the Summary, and re-upload it.',
-          });
+    try{
+      this.payrollCutoffService.getDraftRecordById(id).subscribe({
+        next: (response: any) => {
+          debugger;
         }
-        return {
-          id: String(index), fullName: this.formatEmployeeName(row.employeeName), detachment: row.detachment ?? saved.detachment,
-          regularHours: row.regularHours ?? '—', regularOvertime: row.overtimeHours ?? '—',
-          nightDifferentialHours: row.nightDifferentialHours ?? '—',
-          btrHours: row.btrHours ?? '—', wdoHours: row.wdoHours ?? '—',
-          adjustmentHours: row.adjustmentHours,
-          holidayHours: {
-            legal: row.legalHolidayHours, legalOt: row.legalHolidayOtHours,
-            special: row.specialHolidayHours, specialOt: row.specialHolidayOtHours,
-          },
-          grossPay: '—',
-          ...Object.fromEntries(deductionSourceKeys.map(key => [key, expenseDeductionKeys.has(key) ? 0 : '—'])),
-          totalDeductions: '—', netPay: '—', payrollCutoff: saved.period,
-          remarks: [
-            row.regularHours == null ? 'Missing regular hours' : '',
-            this.adjustmentRemark(row),
-          ].filter(Boolean).join(' · ') || 'Attendance uploaded',
-          status: row.regularHours == null ? 3 : null, actions: [],
-        };
-      });
-      this.updateFilterOptions();
-      this.onPreview();
-    } catch (error) {
+      })
+    } catch (error){
       if (version === this.requestVersion) this.loadError = error instanceof Error ? error.message : 'Could not load attendance.';
-    } finally {
+    } finally{
       this.changes.markForCheck();
     }
+    
+
+    // try {
+    //   const response = await fetch(`/api/attendance/${encodeURIComponent(id)}/`);
+    //   if (!response.ok) throw new Error(response.status === 403
+    //     ? 'Sign in as admin or finance to view this cutoff.' : 'Could not load this attendance cutoff.');
+    //   const saved: AttendancePost = await response.json();
+    //   if (version !== this.requestVersion) return;
+    //   this.savedCutoffId = id;
+    //   this.savedCutoffPeriod = saved.period;
+    //   this.adjustmentSources = saved.adjustments ?? [];
+    //   this.mockData.tableRows = saved.employees.map((row, index) => {
+    //     if (row.regularHours == null) {
+    //       this.attentionIssues.set(String(index), {
+    //         reason: 'Missing regular hours',
+    //         details: 'The saved attendance has no regular hours for this employee.',
+    //         action: 'Confirm the regular hours in the source DTR, update the Summary, and re-upload it.',
+    //       });
+    //     }
+    //     return {
+    //       id: String(index), fullName: this.formatEmployeeName(row.employeeName), detachment: row.detachment ?? saved.detachment,
+    //       regularHours: row.regularHours ?? '—', regularOvertime: row.overtimeHours ?? '—',
+    //       nightDifferentialHours: row.nightDifferentialHours ?? '—',
+    //       btrHours: row.btrHours ?? '—', wdoHours: row.wdoHours ?? '—',
+    //       adjustmentHours: row.adjustmentHours,
+    //       holidayHours: {
+    //         legal: row.legalHolidayHours, legalOt: row.legalHolidayOtHours,
+    //         special: row.specialHolidayHours, specialOt: row.specialHolidayOtHours,
+    //       },
+    //       grossPay: '—',
+    //       ...Object.fromEntries(deductionSourceKeys.map(key => [key, expenseDeductionKeys.has(key) ? 0 : '—'])),
+    //       totalDeductions: '—', netPay: '—', payrollCutoff: saved.period,
+    //       remarks: [
+    //         row.regularHours == null ? 'Missing regular hours' : '',
+    //         this.adjustmentRemark(row),
+    //       ].filter(Boolean).join(' · ') || 'Attendance uploaded',
+    //       status: row.regularHours == null ? 3 : null, actions: [],
+    //     };
+    //   });
+    //   this.updateFilterOptions();
+    //   this.onPreview();
+    // } catch (error) {
+    //   if (version === this.requestVersion) this.loadError = error instanceof Error ? error.message : 'Could not load attendance.';
+    // } finally {
+    //   this.changes.markForCheck();
+    // }
   }
 
   initializeFormGroup(): void{
