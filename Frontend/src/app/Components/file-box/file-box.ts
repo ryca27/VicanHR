@@ -6,12 +6,11 @@ export interface CheckedAttendanceFile {
   preview: AttendanceParseResult;
 }
 import { ChangeDetectorRef, inject, Component, Input, Output, EventEmitter } from '@angular/core';
-import { NgClass } from '@angular/common';
+import { DocumentPicker } from '../document-picker/document-picker';
 
 @Component({
-  imports: [NgClass],
+  imports: [DocumentPicker],
   selector: 'app-file-box',
-  styleUrl: './file-box.scss',
   templateUrl: './file-box.html',
 })
 export class FileBoxComponent {
@@ -19,21 +18,16 @@ export class FileBoxComponent {
   @Input() id: number = 0;
   @Output() fileNameOutput: EventEmitter<string> = new EventEmitter<string>();
   @Output() fileContentOutput = new EventEmitter<CheckedAttendanceFile | null>();
-  fileName: string = '';
-  hasFile: boolean = false;
+  @Input() fileName = '';
 
 
   private changes = inject(ChangeDetectorRef);
   readError = '';
   reading = false;
   private selection = 0;
-  async onFileSelected(event: Event): Promise<void> {
+  async onFileSelected(file: File | null): Promise<void> {
     const selection = ++this.selection;
-    const picker = event.target as HTMLInputElement;
-    const file = picker.files?.[0];
-    picker.value = ''; // Allow another selection of the same file to trigger a fresh preview.
     this.fileName = file?.name ?? '';
-    this.hasFile = !!file;
     this.readError = '';
     this.reading = !!file;
     this.fileNameOutput.emit(this.fileName);
@@ -42,7 +36,7 @@ export class FileBoxComponent {
     try {
       const form = new FormData();
       form.append('file', file);
-      const result = await postToBackend('/api/attendance/preview/', form);
+      const result = await postToBackend<Omit<AttendanceParseResult, 'errors' | 'validationError'>>('/api/attendance/preview/', form);
       const preview: AttendanceParseResult = { ...result, errors: [], validationError: '' };
       if (selection === this.selection) this.fileContentOutput.emit({ file, preview });
     } catch (error) {

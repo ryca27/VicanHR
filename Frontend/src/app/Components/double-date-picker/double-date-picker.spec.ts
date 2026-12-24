@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { DoubleDatePicker } from './double-date-picker';
+import { DoubleDatePickerComponent } from './double-date-picker';
 
-describe('DoubleDatePicker', () => {
-  let component: DoubleDatePicker;
-  let fixture: ComponentFixture<DoubleDatePicker>;
+describe('DoubleDatePickerComponent', () => {
+  let component: DoubleDatePickerComponent;
+  let fixture: ComponentFixture<DoubleDatePickerComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [DoubleDatePicker],
+      imports: [DoubleDatePickerComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(DoubleDatePicker);
+    fixture = TestBed.createComponent(DoubleDatePickerComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

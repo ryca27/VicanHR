@@ -15,14 +15,18 @@ export interface IncomeItem{
   pay? : number| null;
 }
 
-export interface Payslip{
+export interface Payslip {
   employeeId: string;
   employeeName: string;
   assignedPost: string;
   detachment: string;
   payrollPeriod: string;
   payDate: string;
-  earning: {
+  itemized?: {
+    earnings: PayslipItem[];
+    deductions: PayslipItem[];
+  };
+  earning?: {
     regularPay: IncomeItem;
     otPay: IncomeItem;
     allowance: IncomeItem;
@@ -37,7 +41,7 @@ export interface Payslip{
     sSSContRefund: IncomeItem;
   }
   grossPay: number;
-  deduction: {
+  deduction?: {
     sSSEyee?: DeductionItem;
     sSSEyer?: DeductionItem;
     philHealthEyee?: DeductionItem;

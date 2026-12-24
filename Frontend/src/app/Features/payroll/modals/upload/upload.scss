@@ -71,10 +71,7 @@
 }
 
 .upload-alert-success {
-  --upload-alert-border: #bce0ca;
-  --upload-alert-text: #215c3a;
-  --upload-alert-background: #f2fbf5;
-  --upload-alert-icon: #2b6b46;
+  @include upload-alert.success;
 }
 
 .upload-alert-warning {
@@ -82,4 +79,43 @@
   --upload-alert-text: #704b16;
   --upload-alert-background: #fff9ed;
   --upload-alert-icon: #875b1b;
+}
+
+
+.worksheet-results {
+  margin-block-start: .2rem;
+
+  summary { cursor: pointer; }
+  dl { margin-block: .3rem 0; }
+  dl > div { padding-block: .3rem; }
+  dl > div + div { border-block-start: 1px solid var(--upload-alert-border); }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+}
+
+
+.modal-container.draft-dialog { width: min(38rem, 90vw); }
+
+.upload-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block-end: 1rem;
+
+  button {
+    min-block-size: 2.5rem;
+    padding: .4rem .75rem;
+    border: 1px solid var(--upload-border, #ccc);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--upload-ink, #222);
+    font: inherit;
+  }
+
+  button[aria-pressed='true'] {
+    border-color: var(--upload-accent, #174f83);
+    color: var(--upload-accent, #174f83);
+    background: #eef4ff;
+    font-weight: 600;
+  }
 }

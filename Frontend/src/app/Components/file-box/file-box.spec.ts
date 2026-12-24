@@ -1,16 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FileBox } from './file-box';
+import { FileBoxComponent } from './file-box';
 
-describe('FileBox', () => {
-  let component: FileBox;
-  let fixture: ComponentFixture<FileBox>;
+describe('FileBoxComponent', () => {
+  let component: FileBoxComponent;
+  let fixture: ComponentFixture<FileBoxComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [FileBox],
+      imports: [FileBoxComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(FileBox);
+    fixture = TestBed.createComponent(FileBoxComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

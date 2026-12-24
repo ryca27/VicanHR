@@ -1,4 +1,11 @@
 <div class="container">
+    @if (periodKey) {
+        <header class="period-heading">
+            <a routerLink="/payroll">← Payroll</a>
+            <h1>{{ savedCutoffPeriod || 'Payroll cutoff' }}</h1>
+        </header>
+    }
+    @if (loading) { <p role="status">Loading payroll cutoff…</p> }
     <div class="sub-header-container">
         <form [formGroup]="filterFormGroup">
         <div class="wrapper left">
@@ -46,11 +53,11 @@
 
             <div class="filter-component button-container">
                 <app-button class="cutoff-toolbar-button"
-                [label]="demoMode && !isDownloadDisabled ? 'Undo Finalize' : 'Finalize'"
+                [label]="finalizeButtonLabel"
                 [color]="'black'"
                 [size]="'long'"
                 (click)="onToggleFinalize()"
-                [disabled]="!demoMode || (isFinalizeDisabled && isDownloadDisabled) || isGeneratingPdf"
+                [disabled]="finalizeButtonDisabled"
                 ></app-button>
             </div>
     
@@ -73,45 +80,38 @@
 
        
     </div>
+    @if (!demoMode && selectedRows.length && isDownloadDisabled) {
+        <p class="selection-hint" role="status">Select employees from finalized runs to download payslips.</p>
+    }
+    @if (selectionPostingHint) { <p class="selection-hint" role="status">{{ selectionPostingHint }}</p> }
     @if (mixedStatuses) {
         <div class="selection-hint-container"><p class="selection-hint" role="status">Select employees with the same status to finalize or undo.</p></div>
         
     }
-    <div class="statistics-container">
-        <div class="card-container">
-            <app-card 
-            [header]="'Employees'"
-            [display]="employeeCount.toString()"
-            [color]="'blue'"
-            ></app-card>
-        </div>
-        <div class="card-container">
-            <app-card 
-            [header]="'Gross Pay'"
-            [display]="grossPayTotal"
-            [color]="'green'"
-            ></app-card>
-        </div>
-        <div class="card-container">
-            <app-card 
-            [header]="'Deductions'"
-            [display]="deductionsTotal"
-            [color]="'yellow'"
-            ></app-card>
-        </div>
-        <div class="card-container">
-            <app-card 
-            [header]="'Net Pay'"
-            [display]="netPayTotal"
-            [color]="'red'"
-            ></app-card>
-        </div>
-        
-    </div>
+    @if (availableFinalizations.length > 1) {
+        <p class="selection-hint">Choose a run under Payroll review and sources to finalize.</p>
+    }
+    @if (workbookSaveStatus) { <p role="status">{{ workbookSaveStatus }}</p> }
+    @if (uploadedPayrollError) {
+        <p role="alert">{{ uploadedPayrollError }}
+          <button type="button" (click)="reloadCutoff()">Retry</button>
+        </p>
+    }
+    <section class="statistics-container" aria-label="Payroll summary">
+        <app-card [header]="uploadCutoffs.length > 1 ? 'Payroll Rows' : 'Employees'"
+            [display]="summary.employeeCount.toString()" color="blue" />
+        <app-card header="Gross Pay" [display]="summary.grossPayTotal" [note]="summary.grossPayNote" color="green" />
+        <app-card header="Total Deductions" [display]="summary.deductionsTotal" [note]="summary.deductionsNote" color="yellow" />
+        <app-card header="Net Pay" [display]="summary.netPayTotal" [note]="summary.netPayNote" color="red" />
+        <app-card header="Withholding Tax" [display]="summary.withholdingTaxTotal" [note]="summary.withholdingTaxNote" color="blue" />
+        <app-card header="Employee Contributions" [display]="summary.contributionsTotal" [note]="summary.contributionsNote" color="blue" />
+        <app-card header="Payroll Ready" [display]="summary.payrollReadyCount.toString()" color="green" />
+        <app-card header="Needs Attention" [display]="summary.needsAttentionCount.toString()" color="yellow" />
+    </section>
     <section class="hours-summary" aria-labelledby="hours-summary-heading">
         <h2 id="hours-summary-heading">Hours</h2>
         <dl class="hours-grid">
-            @for (total of hourTotals; track total.label) {
+            @for (total of summary.hourTotals; track total.label) {
                 <div class="hours-box" [class.hours-box-missing]="total.value === '—'">
                     <dt>{{ total.label }}</dt>
                     <dd>
@@ -132,33 +132,17 @@
         </dl>
     </section>
     <div class="table-container">
-        <!-- @if (demoMode) { <p>Demo payroll · Fictional employees and sample amounts</p> } -->
-        @if (loadError) { <p class="cutoff-error" role="alert">{{ loadError }}</p> }
-        <!-- @if (demoMode) {
-            <details class="adjustment-sources">
-                <summary>Demo · Expense allocation across detachments</summary>
-                <p>{{ demoExpenseAllocation.employeeName }} has
-                    {{ demoExpenseAllocation.regularExpenses | currency:'PHP':'symbol-narrow' }} in expenses, all charged to North, where Avery worked more hours.
-                    Combined take-home pay is {{ demoExpenseAllocation.netPay | currency:'PHP':'symbol-narrow' }}.</p>
-                <ul>
-                    @for (site of demoExpenseAllocation.sites; track site.id) {
-                        <li>{{ site.name }} · {{ site.hours }} hours ·
-                            {{ site.contributionTotal | currency:'PHP':'symbol-narrow' }} government deductions ·
-                            {{ (site.cashBond + site.supplies) | currency:'PHP':'symbol-narrow' }} expenses ·
-                            {{ (site.pay - site.contributionTotal - site.cashBond - site.supplies) | currency:'PHP':'symbol-narrow' }} net pay
-                        </li>
-                    }
-                </ul>
-                <p><strong>Spillover example.</strong> If approved expenses total
-                    {{ demoExpenseAllocation.exampleExpenseTotal | currency:'PHP':'symbol-narrow' }} instead,
-                    {{ demoExpenseAllocation.exampleSpillover | currency:'PHP':'symbol-narrow' }} would move to South after North’s government deductions.</p>
-            </details>
-        } -->
+        @if (loadError) {
+            <p class="cutoff-error" role="alert">{{ loadError }}</p>
+            @if (!demoMode) { <button type="button" (click)="reloadCutoff()">Retry</button> }
+        } @else if (!loading && !tableRows.length) {
+            <p>No employees match this cutoff and the applied filters.</p>
+        }
         @if (adjustmentSources.length) {
             <details class="adjustment-sources">
                 <summary>Attendance adjustments ({{ adjustmentSources.length }})</summary>
                 <ul>
-                    @for (source of adjustmentSources; track source.period) {
+                    @for (source of adjustmentSources; track $index) {
                         <li>{{ source.period }} · {{ source.filename }}</li>
                     }
                 </ul>
@@ -191,6 +175,21 @@
                                 <div class="attention-content">
                                     <p>{{ issue.details }}</p>
                                     <p class="attention-action"><strong>Next action</strong>{{ issue.action }}</p>
+                                    @if (issue.steps?.length) {
+                                        <ol class="attention-steps">
+                                            @for (step of issue.steps; track step) { <li>{{ step }}</li> }
+                                        </ol>
+                                    }
+                                    @if (issue.canCorrectSss) {
+                                        <button class="attention-correction" type="button" (click)="openRowEditor(issue.id)">
+                                            Enter approved SSS share
+                                        </button>
+                                    }
+                                    @if (issue.correctionCutoffId; as cutoffId) {
+                                        <button class="attention-correction" type="button" (click)="openCorrectedDraft(cutoffId)">
+                                            Start corrected draft
+                                        </button>
+                                    }
                                 </div>
                             </details>
                         }
@@ -199,30 +198,152 @@
             </div>
             
         }
+        @if (uploadCutoffs.length || calculations.length || payrollRuns.length) {
+            <section class="payroll-review" aria-label="Payroll review">
+                @if (calculations.length) {
+                    <nav class="review-actions" aria-label="Calculated payroll runs">
+                        @for (calculation of calculations; track calculation.draftId) {
+                            <a [routerLink]="['/payroll/drafts', calculation.draftId]">
+                                {{ calculation.isFinalized ? 'View finalized payroll' : 'Review calculated payroll draft' }}
+                                @if (calculations.length > 1) { <span>#{{ calculation.draftId }}</span> }
+                            </a>
+                        }
+                    </nav>
+                }
+                <details>
+                    <summary>
+                        <span>Payroll review and sources</span>
+                        @if (hasPayrollExceptions) { <span class="review-status">Review required</span> }
+                    </summary>
+                    <div class="review-content">
+                        @for (calculation of calculations; track calculation.draftId) {
+                            <section class="review-run" [attr.aria-labelledby]="'review-run-' + calculation.draftId">
+                                <h2 [id]="'review-run-' + calculation.draftId">
+                                    {{ calculation.isFinalized ? 'Finalized run' : 'Draft run' }} #{{ calculation.draftId }}
+                                </h2>
+                                <dl class="review-periods">
+                                    <div><dt>Payroll cutoff</dt><dd>{{ calculation.cutoffPeriodLabel }}</dd></div>
+                                    @if (calculation.attendancePeriodMismatch) {
+                                        <div><dt>Staff DTR period</dt><dd>{{ calculation.attendancePeriodLabel }}</dd></div>
+                                    }
+                                </dl>
+                                <ul class="review-checks">
+                                    @if (!calculation.isFinalized && calculation.finalizationBlocker) {
+                                        <li>{{ calculation.finalizationBlocker }}</li>
+                                    }
+                                    @if (calculation.attendancePeriodMismatch) {
+                                        <li>The staff DTR dates differ from the selected cutoff. Verify the attendance workbook before approval.</li>
+                                    }
+                                    @if (calculation.employeesWithUnavailableNetPay; as count) {
+                                        <li>Net pay is incomplete for {{ count }} {{ count === 1 ? 'employee' : 'employees' }}.</li>
+                                    }
+                                    @if (calculation.unmatchedRegisterRows; as count) {
+                                        <li>{{ count }} {{ count === 1 ? 'register row needs' : 'register rows need' }} an employee match.</li>
+                                    }
+                                </ul>
+                                @if (!calculation.isFinalized && calculation.payrollLayout === 'staff' && calculation.employeesWithUnavailableNetPay) {
+                                    <button type="button" class="attention-correction" (click)="openCorrectedDraft(calculation.cutoffId, true)">
+                                        Upload corrected inputs and recalculate
+                                    </button>
+                                }
+                                @if (!calculation.isFinalized && !calculation.finalizationBlocker && availableFinalizations.length > 1) {
+                                    <button class="attention-correction" type="button" [disabled]="finalizationSaving"
+                                        (click)="requestFinalization(calculation.draftId)">Finalize run #{{ calculation.draftId }}</button>
+                                }
+                            </section>
+                        }
+                        @if (runsLoadError) {
+                            <p role="alert">Could not load the payroll run history. <button type="button" (click)="reloadCutoff()">Retry</button></p>
+                        }
+                        @if (payrollRuns.length) {
+                            <section aria-labelledby="other-payroll-runs">
+                                <h2 id="other-payroll-runs">Other payroll runs</h2>
+                                <ul>
+                                    @for (run of payrollRuns; track run.draftId) {
+                                        <li><a [routerLink]="['/payroll/drafts', run.draftId]">
+                                            {{ run.isFinalized ? 'Finalized run' : 'Draft run' }} #{{ run.draftId }}
+                                        </a> · {{ run.period }}</li>
+                                    }
+                                </ul>
+                            </section>
+                        }
+                        @if (uploadCutoffs.length) {
+                            <section aria-labelledby="payroll-source-records">
+                                <h2 id="payroll-source-records">Source records</h2>
+                                <ul>
+                                    @for (source of uploadCutoffs; track source.cutoffId) {
+                                        <li class="review-source">
+                                            <strong>{{ source.detachment }}</strong>
+                                            <a [routerLink]="['/attendance', source.cutoffId]">Attendance records</a>
+                                            @if (source.payrollWorkbooks.length || (!periodKey && uploadedWorkbooks)) {
+                                                <a [routerLink]="['/attendance', source.cutoffId]" [queryParams]="{ view: 'payroll' }">Matched payroll items</a>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            </section>
+                        }
+                    </div>
+                </details>
+            </section>
+        }
     </div>
-    @if (!demoMode) {
-        <div class="plus-container" (click)="onUpload()">
-            <img src="assets/plus-icon.png" alt="Upload file" style="width:50px; height:50px;">
-        </div>
+    @if (!demoMode && uploadCutoffs.length) {
+        <app-payroll-upload-trigger [floating]="true" (opened)="onUpload()" />
     }
 </div>
 
-@if (isUploadModalVisible) {
-<upload-modal
-  [isOpen]="true"
-  [title]="'Upload File'" 
-  [startDate]="startDate ?? ''"
-  [endDate]="endDate ?? ''"
-  [targetCutoffId]="savedCutoffId"
-  [targetCutoffPeriod]="savedCutoffPeriod"
-  (cutoffSaved)="refreshCurrentCutoff($event)"
-  (isSubmit)="closeUloadModalListener($event)"> </upload-modal>
+@if (pendingEmployeePosting || pendingFinalization !== null || finalizationResult) {
+    @let selection = pendingEmployeePosting;
+    @let undo = selection?.action === 'reverse';
+    <app-payroll-finalization-dialog
+        [title]="selection
+            ? (undo ? 'Undo finalization for ' : 'Finalize payroll for ') + selection.employees.length
+                + (selection.employees.length === 1 ? ' employee?' : ' employees?')
+            : 'Finalize payroll run #' + pendingFinalization + '?'"
+        [description]="undo
+            ? 'This reverses the selected postings and their linked loan deductions in the ledger.'
+            : selection ? 'This posts earnings and any linked loan deductions for the selected employees.'
+            : 'This records all employees in the run and any linked loan deductions in the payroll ledger.'"
+        [confirmLabel]="undo ? 'Confirm undo' : 'Confirm finalization'"
+        [result]="finalizationResult"
+        [busy]="finalizationSaving"
+        (confirmed)="selection ? confirmEmployeePosting() : confirmFinalization()"
+        (dismissed)="cancelFinalization()"
+    />
 }
+
+@if (isUploadModalVisible) {
+    <upload-modal
+        [isOpen]="true"
+        title="Upload File"
+        [startDate]="startDate ?? ''"
+        [endDate]="endDate ?? ''"
+        [targetCutoffId]="savedCutoffId"
+        [targetCutoffPeriod]="savedCutoffPeriod"
+        [allowPayrollDraft]="true"
+        [initialStaffDraftCutoffId]="correctionCutoffId"
+        [initialSavedStaffInputs]="useSavedCorrectionInputs"
+        [savedCutoffs]="uploadCutoffs"
+        (workbooksSaved)="onWorkbooksSaved($event)"
+        (cutoffSaved)="refreshCurrentCutoff($event)"
+        (isSubmit)="closeUloadModalListener($event)"
+    />
+}
+
+@if (rowUpdateMessage) { <p class="row-update-success" role="status">{{ rowUpdateMessage }}</p> }
 
 @if(isEditModalVisible) {
     <edit-payroll
     [isOpen]="isEditModalVisible"
     [employeePayroll]="employeeEdit"
+    [details]="rowEditSections"
+    [draftId]="rowEditDraftId"
+    [draftRegisterRows]="rowEditDraftRegisterRows"
+    (amountSaved)="onRowAmountSaved()"
+    [readOnlyReason]="rowEditReadOnlyReason"
+    [saveHours]="saveRowHours"
+    (hoursSaved)="onRowHoursSaved($event)"
     (isSubmit)="closeEditModalListener($event)"
     ></edit-payroll>
 }
